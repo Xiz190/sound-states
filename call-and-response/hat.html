@@ -1,0 +1,733 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Hat · Sound States</title>
+<style>
+:root{--bg:#0c0e14;--ink:#e7e3da;--muted:#a3a1ad;--faint:#85848f;--accent:#b9a16b;--rule:rgba(231,227,218,.12);--heart:206,72,72;--display:Georgia,"Songti SC",serif;
+  --piano:236,222,190;--bass:184,124,66;--synth:170,150,200;--drums:150,165,190}
+*{box-sizing:border-box}html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);overflow:hidden}
+body{font:14px/1.5 -apple-system,"Helvetica Neue",Arial,sans-serif}
+#view{position:fixed;inset:0}
+.top{position:fixed;left:24px;top:20px;right:24px;display:flex;justify-content:space-between;align-items:flex-start;pointer-events:none}
+.top a{pointer-events:auto}
+.kick{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--faint)}
+h1{font:400 30px/1.1 var(--display);margin:6px 0 4px}
+.sub{color:var(--muted);max-width:470px;font-size:13px}
+/* the panel: how to play it (11-19: the hat page is the midterm piece online — the same rule as the hat's own phone page) */
+.panel{position:fixed;left:24px;bottom:22px;width:min(400px,calc(100vw - 48px));max-height:calc(100vh - 190px);overflow:auto;background:rgba(12,14,20,.86);border:1px solid var(--rule);border-radius:6px;padding:14px 16px;backdrop-filter:blur(6px)}
+.lbl{display:flex;justify-content:space-between;align-items:baseline;font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--faint);margin:12px 0 5px}
+.lbl:first-of-type{margin-top:4px}
+#badge{letter-spacing:.14em;color:var(--accent)}
+.seg{display:flex;border:1px solid rgba(231,227,218,.28);border-radius:3px;overflow:hidden}
+.seg button{flex:1;font:inherit;font-size:13px;color:var(--muted);background:transparent;border:0;padding:7px 4px;cursor:pointer}
+.seg button+button{border-left:1px solid rgba(231,227,218,.28)}.seg button.on{color:var(--ink);background:rgba(231,227,218,.08)}
+.seg button.na{color:var(--faint);font-style:italic}
+.pnote{font-size:12px;line-height:1.5;color:var(--faint);margin:6px 0 0}
+.pnote b{color:var(--muted);font-weight:500}
+#begin{display:block;width:100%;font:400 17px var(--display);color:var(--ink);background:transparent;border:1px solid rgba(231,227,218,.4);border-radius:3px;padding:10px;cursor:pointer}
+#begin:hover{border-color:var(--ink)}#begin.gone{display:none}
+.row{display:grid;grid-template-columns:96px 1fr 40px;gap:10px;align-items:center;margin:6px 0}
+.rlab{font-size:13px;line-height:1.15}.rlab small{display:block;font-size:11px;color:var(--faint)}
+.bar{height:3px;background:rgba(231,227,218,.1);border-radius:2px;position:relative}
+.bar i{position:absolute;left:0;top:0;bottom:0;width:100%;transform-origin:left;transform:scaleX(0);border-radius:2px}
+.pct{font:400 13px var(--display);text-align:right}
+#rows{margin-top:12px}
+/* 11-19: the heart made visible — its rate over time, and each beat against the single finger's tap */
+.phead{display:flex;justify-content:space-between;align-items:center;margin:16px 0 4px}
+.ptitle{font-size:13px;color:var(--muted)}
+.pdot{display:inline-block;width:9px;height:9px;border-radius:50%;background:rgba(206,72,72,.22);transition:background .08s,box-shadow .08s;flex:none}
+.pdot.on{background:rgb(var(--heart));box-shadow:0 0 0 4px rgba(206,72,72,.18)}
+.plot{display:block;width:100%;height:84px}
+.pfoot{display:flex;justify-content:space-between;align-items:baseline;margin-top:2px}
+.big{font:400 26px/1 var(--display)}.unit{font-size:12px;color:var(--faint);margin-left:5px}
+.tapline{display:flex;align-items:center;gap:9px;font-size:13px;color:var(--muted);margin:12px 0 0}
+.tl-finger{position:relative;display:inline-block;width:8px;height:22px;flex:none}
+.tl-finger i{position:absolute;inset:0;border-radius:4px;background:rgb(var(--heart));transform-origin:top;opacity:.6}
+/* labels pinned to the model */
+.tag3d{position:absolute;left:0;top:0;pointer-events:none;font-size:12.5px;line-height:1.3;color:var(--ink);background:rgba(12,14,20,.78);border:1px solid var(--rule);border-radius:3px;padding:3px 8px;white-space:nowrap;transition:border-color .12s,box-shadow .12s}
+.tag3d small{display:block;font-size:12px;color:var(--faint)}
+.tag3d b{color:rgb(var(--heart));font-weight:500}
+.tag3d.hit{border-color:rgb(var(--heart));box-shadow:0 0 0 2px rgba(206,72,72,.25)}
+input[type=range]{width:100%;accent-color:var(--accent);margin:8px 0 0}
+.ends{display:flex;justify-content:space-between;font-size:11px;color:var(--faint);margin:2px 0 0}
+.meta{display:flex;justify-content:space-between;gap:12px;margin-top:8px;font-size:12px;color:var(--faint)}
+.meta b{color:var(--ink);font:400 14px var(--display)}
+.tools{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.tools button{font:inherit;font-size:12px;color:var(--muted);background:transparent;border:1px solid rgba(231,227,218,.28);border-radius:3px;padding:5px 9px;cursor:pointer}
+.tools button.on{color:var(--ink);background:rgba(231,227,218,.08)}
+.hide{display:none!important}
+.legend{position:fixed;right:24px;top:22px;display:flex;flex-direction:column;align-items:flex-end;gap:2px}
+.legend .hint{font-size:11px;color:var(--faint);margin-bottom:4px}
+.legend button{font:inherit;font-size:12.5px;color:var(--muted);background:none;border:0;padding:2px 0;cursor:pointer;display:flex;align-items:center;gap:8px}
+.legend button:hover,.legend button.on{color:var(--ink)}
+.legend .sw{width:9px;height:9px;border-radius:50%}
+#card{position:fixed;right:24px;bottom:22px;width:min(350px,calc(100vw - 48px));background:rgba(12,14,20,.9);border:1px solid var(--rule);border-radius:6px;padding:15px 17px 14px;backdrop-filter:blur(6px);font-size:13px;color:var(--muted)}
+#card h3{margin:0 0 2px;font:400 19px var(--display);color:var(--ink)}
+#card .where{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--faint);margin-bottom:9px}
+#card p{margin:0 0 8px}
+#card ol{margin:0 0 8px;padding-left:18px}#card li{margin:2px 0}
+#card .x{position:absolute;right:8px;top:6px;background:none;border:0;color:var(--faint);font-size:18px;cursor:pointer}
+#card .closer{display:block;width:100%;margin-top:4px;font:inherit;font-size:13px;color:var(--ink);background:rgba(185,161,107,.12);border:1px solid rgba(185,161,107,.55);border-radius:3px;padding:8px 10px;text-align:left;cursor:pointer}
+#card .closer:hover{background:rgba(185,161,107,.22)}
+#card .closer small{display:block;font-size:11.5px;color:var(--muted);margin-top:1px}
+/* a closer look opens over the hat, in the page: the hand, the finger or the wiring, moving with what plays here */
+#detail{position:fixed;inset:0;z-index:30;background:var(--bg)}
+#detail iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+#detailClose{position:absolute;top:12px;left:50%;transform:translateX(-50%);z-index:2;font:inherit;font-size:14px;color:var(--bg);background:var(--ink);border:0;border-radius:20px;padding:8px 20px;cursor:pointer;box-shadow:0 2px 12px rgba(0,0,0,.5)}
+#detailClose:hover{background:#fff}
+#loading{position:fixed;inset:0;display:grid;place-items:center;color:var(--faint);font-size:13px}
+@media (max-width:760px){
+  html,body{overflow:auto}
+  .top{position:static;margin:16px 16px 8px;display:block}
+  #view{position:relative;height:58vh}
+  .legend{display:none}
+  .panel{position:static;width:auto;max-height:none;margin:12px 16px}
+  #card{position:static;width:auto;margin:0 16px 24px}
+}
+</style></head>
+<body>
+<div class="top">
+  <div><div class="kick">Sound States · Call and Response · I. Answer (midterm)</div><h1>The hat</h1>
+    <div class="sub">Worn at the midterm critique on 18 Nov 2026. The hand on the right ear moves with the music; the single finger on the left ear taps once for every heartbeat, read by the sensor on the table. Press Begin, then choose a state, how the hand moves and where the heartbeat comes from. Click the hand or the finger to look closer. Drag to turn.</div></div>
+</div>
+<div id="view"></div>
+<div id="loading">Loading the hat…</div>
+<div class="legend" id="legend"><div class="hint">click a part</div></div>
+
+<div class="panel">
+  <button id="begin">Begin · hear it move</button>
+  <div class="lbl">State<span>you choose it, not your heart</span></div>
+  <div class="seg" id="stateSeg"><button data-state="relax" class="on">Relax</button><button data-state="motion">Motion</button></div>
+  <p class="pnote" id="stateNote"></p>
+  <div class="lbl">The hand moves by</div>
+  <div class="seg" id="styleSeg"><button data-style="beat" class="on">Beat</button><button data-style="wave">Wave</button></div>
+  <p class="pnote" id="styleNote"></p>
+  <div class="lbl">Heart<span id="badge">recorded</span></div>
+  <div class="seg" id="srcSeg"><button data-src="live" class="na" title="Only on the real hat">Live</button><button data-src="rec" class="on">Recorded</button><button data-src="sim">Simulated</button><button data-src="hand">By hand</button></div>
+  <div id="handBox" class="hide"><input type="range" id="aSlider" min="-100" max="100" value="0" aria-label="Arousal or effort"><div class="ends"><span id="endL">settled</span><span id="endR">activated</span></div></div>
+  <p class="pnote" id="srcNote"></p>
+  <div class="phead"><span class="ptitle">Pulse · last 30 s</span><span class="pdot" id="beatdot"></span></div>
+  <canvas class="plot" id="hrPlot"></canvas>
+  <div class="pfoot"><span><span class="big" id="hrNow">–</span><span class="unit">BPM</span></span><span class="ptitle" id="hstat">recorded</span></div>
+  <div class="tapline"><span class="pdot" id="beatdot2"></span><span>heartbeat</span><span aria-hidden="true">→</span><span class="tl-finger" aria-hidden="true"><i id="tlf"></i></span><span>one tap of the single finger</span></div>
+  <p class="pnote">The single finger keeps your heart's time, not the music's. The hand on the other ear is the one that follows the music.</p>
+  <div id="rows"></div>
+  <div class="meta"><span>Heart <b id="hr">–</b> BPM</span><span>Phase <b id="phase">–</b></span><span>Breath <b id="rip">–</b></span></div>
+  <div class="lbl">Look</div>
+  <div class="seg" id="views"><button data-v="front" class="on">Front</button><button data-v="hand">Hand side</button><button data-v="finger">Finger side</button><button data-v="back">Back</button></div>
+  <div class="tools"><button id="explode">Take apart</button><button id="spin">Turn slowly</button><button id="xray">See the line</button><button id="restart">Restart</button></div>
+</div>
+<div id="card"></div>
+<div id="detail" hidden><button id="detailClose">← Back to the hat</button></div>
+
+<script type="importmap">
+{ "imports": {
+  "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+  "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+} }
+</script>
+<script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+const $ = id => document.getElementById(id);
+const clamp = (x, a, b) => Math.max(a, Math.min(b, x)), ease = x => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); };
+const CURL_SCALE = .5;                  // a full curl = a half-closed hand over the ear, not a fist (as on the hand page)
+// 11-19: on the head a fully curled finger reaches the cheek, as the real one does (the user: "in the video it touches, even pinches,
+// my cheek"). Measured on this model: the share of the hand page's full curl at which each finger first meets the face (16:00: index
+// .521, middle .582, ring .578, pinky .621), plus 1 % so the tips just press in
+const CURL_LIMIT = { index: .46, middle: .46, ring: .46, pinky: .46, thumb: 1 };   // 11-19 (user): the four close to the same angle, as on the real hand; first touch (hook) index .404 · middle .459 · ring .428 · pinky .484
+
+/* ===== what each part is (facts as built, 11-15); the hand, the finger and the wiring open a closer look in the page ===== */
+const closer = (k, title, what) => `<button class="closer" data-open="${k}">${title} →<small>${what}</small></button>`;
+const PARTS = {
+  hand: { col: '#e7e3da', name: 'The hand', where: 'right ear',
+    html: `<p>An InMoov i2 right hand (Gaël Langevin, CC BY-NC 3.0) with five MG90S servos. Each servo winds in fishing line to curl its finger; a rubber band springs it back.</p>
+      <p>Four fingers follow the music: in <b>Relax</b> its four stems (Rhodes, bass, colour, drums), in <b>Motion</b> four frequency bands of the song. The thumb follows the whole music, slowly. Your heart sets how open the hand sits.</p>
+      ${closer('hand', 'Look closer at the hand', 'servos, pulleys, fishing line and rubber bands, part by part')}` },
+  finger: { col: '#ce4848', name: 'The single finger', where: 'left ear',
+    html: `<p>One servo, one finger. It taps once for every heartbeat: a small, quick dip, then a slower return. It is not a full bend.</p>
+      <p>With the live sensor, the hat's ESP32 drives it straight from the heart base; the phone is not in that loop. With a recorded or simulated heart, the phone sends the beats.</p>
+      ${closer('finger', 'Look closer at the finger', 'how one fishing line bends it both ways, with no rubber band')}` },
+  boards: { col: '#6f9be0', name: 'The boards', where: 'on the brim',
+    html: `<p><b>ESP32-S3</b> (UC San Diego EnVision board): runs the Wi-Fi hotspot, serves the page to the phone, receives each heartbeat, and tells the servo board where every finger should be.</p>
+      <p><b>PCA9685</b>: a 16-channel servo driver on I²C (SDA IO17, SCL IO18); six channels used. The servos take their own 5 V through a DC adapter; the two boards share ground.</p>
+      ${closer('wiring', 'Wiring and power', 'every pin, channel and cable')}` },
+  heart: { col: '#b9a16b', name: 'The heart base', where: 'on the table',
+    html: `<p>A second ESP32-S3 with a MAX30102 optical sensor under one fingertip. It times every beat and sends it to the hat over ESP-NOW, a direct radio link between the two boards: no Wi-Fi network and no wire up to the head.</p>
+      ${closer('heart', 'The heart base, wired', 'the sensor, the board and how a beat is timed')}` },
+  power: { col: '#8a8d91', name: 'Power', where: 'two ways, both tested on the hat',
+    html: `<div class="seg pw" style="margin-bottom:10px"><button data-pw="bank">Power bank</button><button data-pw="wall">Wall socket</button></div>
+      <div id="pwText"></div>
+      <p style="color:var(--faint);font-size:12px">Either way the servos get their own 5 V, never the ESP32's: six of them can pull more than a USB port gives, and a dip would reset the board.</p>
+      ${closer('power', 'Power, wired', 'every cable, both ways')}` },
+};
+const POWER_TEXT = {
+  bank: `<p><b>Power bank</b> · as worn at the midterm, 18 Nov. One 10 000 mAh bank, two USB-A ports:</p><ol><li>USB → USB-C into the <b>ESP32</b>.</li><li>USB → DC 5.5 mm into the DC adapter on the <b>PCA9685</b>: the six servos. Use the bank's higher-current port for these.</li></ol><p>Nothing plugs into the wall, so the hat can be worn and walked around with.</p>`,
+  wall: `<p><b>Wall socket for the servos</b> · for long sessions at a desk.</p><ol><li>A 5 V 4 A adapter → DC 5.5 mm into the same DC adapter: the six servos.</li><li>The <b>ESP32</b> stays on USB-C: from a computer, which also shows its log, or from the power bank (shown).</li></ol>`,
+};
+const DETAIL = { hand: 'hand.html?embed=1', finger: 'finger.html?embed=1', wiring: 'wiring.html?embed=1', heart: 'wiring.html?embed=1#heart', power: 'wiring.html?embed=1#power' };
+const HOW = `<h3>How it works</h3><div class="where">the loop</div><ol>
+  <li>Your fingertip rests on the heart base. It times each beat.</li>
+  <li>The beat travels by radio to the ESP32 on the hat.</li>
+  <li>The single finger taps it at once.</li>
+  <li>The phone gets the heart rate from the hat. It shapes the music by the state you chose, and sends back where each finger goes.</li>
+  <li>The PCA9685 moves the five fingers; you hear the music while the hand moves at your ear.</li></ol>
+  <p style="color:var(--faint);font-size:12px;margin:0 0 6px">This page runs the same rule as the hat's phone page. The light running over the head is a heartbeat on its way, slowed down to be seen; the radio itself takes a few milliseconds.</p>
+  <p style="color:var(--faint);font-size:12px;margin:0">Click the hand, the single finger or a board to look closer.</p>`;
+// [direction from the target, target (glTF: +x = wearer's right, +y up, −z = the way the wearer faces), distance]
+const VIEWS = { front: [[-.25, .2, -1], [150, -70, -90], 1350], hand: [[1, .22, -.3], [90, -40, -40], 1200],
+                finger: [[-1, .22, -.15], [10, 0, 0], 900], back: [[.15, .5, 1], [40, -40, 40], 1100] };
+
+/* ===== scene ===== */
+const host = $('view');
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(2, devicePixelRatio)); renderer.outputColorSpace = THREE.SRGBColorSpace;
+host.appendChild(renderer.domElement);
+const scene = new THREE.Scene(); scene.background = new THREE.Color(0x0c0e14);
+const camera = new THREE.PerspectiveCamera(30, 1, 1, 8000);
+const controls = new OrbitControls(camera, renderer.domElement); window.__view = { camera, controls, THREE }; controls.enableDamping = true; controls.minDistance = 120; controls.maxDistance = 2600;
+scene.add(new THREE.HemisphereLight(0xf4efe4, 0x1a1c24, 1.8));
+const key = new THREE.DirectionalLight(0xffffff, 2.4); key.position.set(-200, 400, -300); scene.add(key);
+const fill = new THREE.DirectionalLight(0xffffff, 1.0); fill.position.set(300, 150, 300); scene.add(fill);
+const rim = new THREE.DirectionalLight(0xb9a16b, .8); rim.position.set(200, 80, 400); scene.add(rim);
+function size() { const w = host.clientWidth, h = host.clientHeight; renderer.setSize(w, h); camera.aspect = w / h; camera.fov = w / h < 1.2 ? 40 : 30; camera.updateProjectionMatrix(); }
+addEventListener('resize', size); size();
+
+const draco = new DRACOLoader(); draco.setDecoderPath('https://unpkg.com/three@0.160.0/examples/jsm/libs/draco/gltf/');
+const loader = new GLTFLoader(); loader.setDRACOLoader(draco);
+const MODEL_V = '1119-1825';                  // bump when hat.glb is re-exported, so no browser keeps an old hat
+const [gltf, info, fingerRig, handRig] = await Promise.all([loader.loadAsync('hat.glb?v=' + MODEL_V), fetch('hat.json?v=' + MODEL_V).then(r => r.json()),
+  fetch('finger.json').then(r => r.json()), fetch('rig.json?v=' + MODEL_V).then(r => r.json())]);
+$('loading').remove();
+const root = gltf.scene; scene.add(root);
+const byName = n => root.getObjectByName(n.replace(/[\s\[\].:\/]/g, ''));
+window.__hat = { root, byName, THREE };
+
+// groups: top-level nodes → group key; every mesh gets its own material copy so a group can be dimmed
+const groupOf = new Map(), G = {};
+for (const [g, d] of Object.entries(info.groups)) {
+  G[g] = { roots: d.roots.map(byName).filter(Boolean), explode: new THREE.Vector3(...d.explode), centre: new THREE.Vector3(...d.centre), meshes: [] };
+  G[g].roots.forEach(r => { r.userData.home = r.position.clone(); groupOf.set(r, g); });
+}
+const loose = { wires: info.wires.map(byName).filter(Boolean), link: info.link.map(byName).filter(Boolean) };
+const allMeshes = [];
+const HARDWARE = /^(servo|pulley|screw|adapter)/;
+root.traverse(o => {
+  if (!o.isMesh) return;
+  o.material = o.material.clone(); o.material.transparent = true; allMeshes.push(o);
+  let p = o; while (p && !groupOf.has(p)) p = p.parent;
+  o.userData.group = p ? groupOf.get(p) : (loose.link.some(l => l === o || l.getObjectById(o.id)) ? 'link' : null);
+  if (o.userData.group && G[o.userData.group]) G[o.userData.group].meshes.push(o);
+  if (o.userData.group === 'hand') { let q = o, hw = false; while (q && q !== p) { if (HARDWARE.test(q.name)) hw = true; q = q.parent; } o.userData.printed = !hw; }
+});
+
+/* ===== the head: a stand for the hat, not a character (?head=ghost | clay | dark | none) ===== */
+const HEAD = ['head', 'ear-l', 'ear-r', 'head-eye-l', 'head-eye-r', 'neck', 'nose'].map(byName).filter(Boolean);   // 11-15: a CC0 sculpted head (Blender Studio Human Base Meshes)
+const headStyle = new URLSearchParams(location.search).get('head') || 'clay';    // 11-15: grey sculpture (mannequin face, no eyes), user's reference sheet
+const ghostMat = (base = .02, edge = .3) => new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { c: { value: new THREE.Color(0xe7e3da) }, b: { value: base }, e: { value: edge } },
+  vertexShader: 'varying vec3 vN; varying vec3 vV; void main(){ vec4 mv = modelViewMatrix * vec4(position, 1.); vN = normalize(normalMatrix * normal); vV = normalize(-mv.xyz); gl_Position = projectionMatrix * mv; }',
+  fragmentShader: 'uniform vec3 c; uniform float b; uniform float e; varying vec3 vN; varying vec3 vV; void main(){ float f = pow(1. - abs(dot(vN, vV)), 2.); gl_FragColor = vec4(c, b + e * f); }' });
+for (const h of HEAD) h.traverse(o => {
+  if (!o.isMesh) return;
+  if (headStyle === 'none') { o.visible = false; return; }
+  const ear = /^ear/.test(h.name);
+  o.material = headStyle === 'ghost' ? (ear ? ghostMat(.1, .75) : ghostMat())
+    : headStyle === 'clay' ? new THREE.MeshStandardMaterial({ color: 0x8d8d8d, roughness: .62, metalness: 0, transparent: true })
+    : new THREE.MeshStandardMaterial({ color: 0x1c1f29, roughness: .92, metalness: 0, transparent: true });
+  o.userData.head = true;
+});
+
+/* ===== power: the model has the wall adapter; the power bank (what was worn on 18 Nov) and its cables are built here ===== */
+let power = 'bank';
+const wallOnly = ['pwrA-brick', 'pwrA-prong-1', 'pwrA-prong1', 'pwrA-dc-cable'].map(byName).filter(Boolean);
+['pwrA-usb-cable', 'pwrA-usb-a-plug'].map(byName).forEach(o => o && (o.visible = false));   // the old USB lead hung loose; it now runs from the bank
+const pwrMat = new THREE.MeshStandardMaterial({ color: 0x2b2e35, roughness: .55, transparent: true });
+const cableMat = new THREE.MeshStandardMaterial({ color: 0x17181b, roughness: .5, transparent: true });
+const portMat = new THREE.MeshStandardMaterial({ color: 0xb8bcc4, roughness: .3, metalness: .6, transparent: true });
+const ledMatB = new THREE.MeshBasicMaterial({ color: 0x6fd0a0, transparent: true });
+const bank = new THREE.Group(); bank.position.set(-205, -330, 236);
+{ const body = new THREE.Mesh(new THREE.BoxGeometry(68, 104, 26), pwrMat); bank.add(body);
+  const port = x => { const m = new THREE.Mesh(new THREE.BoxGeometry(13, 3, 6), portMat); m.position.set(x, 52.5, 0); bank.add(m); };
+  port(-14); port(14);
+  for (let i = 0; i < 4; i++) { const l = new THREE.Mesh(new THREE.BoxGeometry(4, 1.6, 1), ledMatB); l.position.set(-9 + i * 6, 30, 13.2); bank.add(l); } }
+scene.add(bank);
+const plugBack = (n, d) => { const o = byName(n), v = o.getWorldPosition(new THREE.Vector3()); return v.add(new THREE.Vector3(0, 0, d)); };
+const usbEnd = plugBack('pwrA-usbc-plug', 9), dcEnd = plugBack('pwrA-dc-plug', 9);
+const bankPort = x => new THREE.Vector3(-205 + x, -330 + 56, 236);
+const lead = pts => { const m = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts, false, 'centripetal'), 90, 2.1, 8, false), cableMat); scene.add(m); return m; };
+const usbLead = lead([bankPort(-14), bankPort(-14).add(new THREE.Vector3(0, 70, 4)), new THREE.Vector3(-175, -90, 230), new THREE.Vector3(-110, -20, 175), usbEnd]);
+const dcLead = lead([bankPort(14), bankPort(14).add(new THREE.Vector3(0, 70, 8)), new THREE.Vector3(-90, -110, 250), new THREE.Vector3(10, -20, 225), dcEnd]);
+for (const m of [bank, usbLead, dcLead]) m.traverse(o => { if (o.isMesh) { o.userData.group = 'power'; allMeshes.push(o); G.power.meshes.push(o); } });
+function setPower(k) {
+  power = k; dcLead.visible = k === 'bank'; wallOnly.forEach(o => o.visible = k === 'wall');
+  document.querySelectorAll('[data-pw]').forEach(b => b.classList.toggle('on', b.dataset.pw === k));
+  const t = $('pwText'); if (t) t.innerHTML = POWER_TEXT[k]; }
+setPower('bank');
+
+/* ===== the hand's joints, and its fishing line + rubber bands rebuilt every frame from the parts they ride on (as on the hand page) ===== */
+const manoRoot = byName('mano-root');
+const handJoints = Object.entries(handRig.joints).map(([n, j]) => { const o = byName(n); return o && { o, f: j.finger, k: +n.split('-').pop(), max: j.max, rest: o.quaternion.clone() }; }).filter(Boolean);
+// 11-19 (user): a real finger hooks — the two outer joints fold in, the knuckle only a little, like a fist — so a curl rolls the tip up
+// toward the palm instead of sweeping the whole finger into the cheek. Share of each joint's range at a full curl: knuckle, middle, tip.
+// The thumb (11-19, user): it starts straight — the model's pose bends it 18° at the second joint, so "open" first straightens that —
+// and a curl folds it the way that pose already bends (+X, as the fingers; −X was tried and was the wrong way round).
+const HOOK = [.35, 1, 1], THUMB_HOOK = [.35, .7], THUMB_OPEN = [0, -18 * Math.PI / 180];
+// which way each thumb joint folds in: its two joints are set in the model facing different ways. 11-19 the user picked "C" of four
+// renders: the base turns down toward the fingers (−) and the tip hooks in (+), like a thumb closing a fist. (?thumb=++ etc. to compare)
+const THUMB_SIGN = (new URLSearchParams(location.search).get('thumb') || '-+').split('').map(c => c === '-' ? -1 : 1);
+const jointAngle = (j, c) => j.f === 'thumb' ? THUMB_OPEN[j.k] + THUMB_SIGN[j.k] * c * j.max * THUMB_HOOK[j.k] : c * j.max * HOOK[j.k];
+
+window.__hat.handJoints = handJoints;
+manoRoot.traverse(o => { if (o.isMesh && /^(band|line)-/.test(o.name)) o.visible = false;
+  if (/^(band|line)-/.test(o.name)) o.traverse(c => { if (c.isMesh) c.visible = false; }); });     // the exported ones are straight; these follow the fingers
+const lineMat = new THREE.MeshStandardMaterial({ color: 0xf0d79a, emissive: 0x6b5a30, roughness: .3, transparent: true });
+const bandMat = new THREE.MeshStandardMaterial({ color: 0xd9826b, emissive: 0x3a1a12, roughness: .6, transparent: true });
+const tubes = handRig.paths.map(p => {
+  const mesh = new THREE.Mesh(new THREE.BufferGeometry(), p.kind === 'line' ? lineMat : bandMat);
+  mesh.renderOrder = 2; mesh.userData.group = 'hand'; scene.add(mesh);
+  return { ...p, mesh, owners: p.pts.map(q => q.o && byName(q.o)), local: p.pts.map(q => new THREE.Vector3(...q.p)) };
+});
+function updateTubes(thick) {
+  root.updateMatrixWorld(true);
+  for (const t of tubes) {
+    const w = windOf(t, manoRoot);
+    const pts = t.local.map((v, i) => t.owners[i] ? v.clone().applyMatrix4(t.owners[i].matrixWorld) : windPoint(w, i, v.clone(), manoRoot).applyMatrix4(manoRoot.matrixWorld));
+    t.mesh.geometry.dispose();
+    t.mesh.geometry = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts, false, 'centripetal'), Math.max(24, pts.length * 3), t.kind === 'line' ? (thick ? .7 : .3) : t.r, 6, false);
+  }
+}
+
+/* ===== the heartbeat on its way: a light runs the radio path once per beat; when it lands, the single finger taps ===== */
+const endA = byName('link-end-base').getWorldPosition(new THREE.Vector3()), endB = byName('link-end-hat').getWorldPosition(new THREE.Vector3());
+loose.link.forEach(l => l.visible = false);                        // the exported dashes are replaced by this
+const ctrl = endA.clone().add(endB).multiplyScalar(.5); ctrl.y = 420;
+const path = new THREE.QuadraticBezierCurve3(endA, ctrl, endB);
+const pathMesh = new THREE.Mesh(new THREE.TubeGeometry(path, 160, .5, 6), new THREE.MeshBasicMaterial({ color: 0xb9a16b, transparent: true, opacity: .2, depthWrite: false }));
+scene.add(pathMesh);
+const TRAIL = 7, pulse = [...Array(TRAIL)].map((_, i) => { const m = new THREE.Mesh(new THREE.SphereGeometry(i ? 2.2 - i * .22 : 3, 16, 10),
+  new THREE.MeshBasicMaterial({ color: 0xffe2a8, transparent: true, opacity: 0, depthWrite: false })); scene.add(m); return m; });
+const landGlow = new THREE.Mesh(new THREE.SphereGeometry(6, 20, 12), new THREE.MeshBasicMaterial({ color: 0xffe2a8, transparent: true, opacity: 0, depthWrite: false })); landGlow.position.copy(endB); scene.add(landGlow);
+const sensorLed = byName('hb-max-sensor-led'); const ledMat = sensorLed && sensorLed.isMesh ? sensorLed.material : sensorLed?.children.find(c => c.isMesh)?.material;
+const fj = Object.entries(fingerRig.joints).map(([n, j]) => { const o = byName(n); return o && { o, rest: o.quaternion.clone(), axis: new THREE.Vector3(...j.axis), max: j.max }; }).filter(Boolean);
+
+/* 11-19: the servo horns turn with their fingers — a finger curls because its servo winds the line onto this pulley.
+   Each pulley turns about its own thin axis (the servo shaft), through its centre; open = 0°, a full curl = PULLEY_DEG */
+const PULLEY_DEG = 150;
+function spinner(o) {
+  if (!o) return null;
+  const box = new THREE.Box3(); o.updateMatrixWorld(true); const inv = o.matrixWorld.clone().invert();
+  o.traverse(m => { if (!m.isMesh) return; m.geometry.computeBoundingBox(); box.union(m.geometry.boundingBox.clone().applyMatrix4(m.matrixWorld.clone().premultiply(inv))); });
+  const size = box.getSize(new THREE.Vector3()), c = box.getCenter(new THREE.Vector3());
+  const axis = size.x <= size.y && size.x <= size.z ? new THREE.Vector3(1, 0, 0) : size.y <= size.z ? new THREE.Vector3(0, 1, 0) : new THREE.Vector3(0, 0, 1);
+  return { o, axis, c, size, q0: o.quaternion.clone(), p0: o.position.clone(), s: o.scale.clone() };
+}
+const _qr = new THREE.Quaternion();
+function turn(sp, deg) {
+  if (!sp) return; _qr.setFromAxisAngle(sp.axis, deg * Math.PI / 180);
+  sp.o.quaternion.copy(sp.q0).multiply(_qr);
+  const shift = sp.c.clone().sub(sp.c.clone().applyQuaternion(_qr)).multiply(sp.s).applyQuaternion(sp.q0);
+  sp.o.position.copy(sp.p0).add(shift);
+}
+const PULLEYS = ['index', 'middle', 'ring', 'pinky', 'thumb'].map(f => spinner(byName('pulley-' + f)));
+// 11-19 (user): the line is tied to the pulley, so the part of it on the pulley turns with it. Each line's points that lie on its pulley
+// (within the disc's radius) ride along with the pulley's turn; the rest still runs to the fingertip
+function windOf(t, base) {
+  if (t.wind !== undefined) return t.wind;
+  const f = (t.pts[t.pts.length - 1].o || '').split('-')[0], sp = PULLEYS[['index', 'middle', 'ring', 'pinky', 'thumb'].indexOf(f)];
+  if (t.kind !== 'line' || !sp) return (t.wind = null);
+  const inv = base.matrixWorld.clone().invert(), rest = inv.clone().multiply(sp.o.parent.matrixWorld).multiply(new THREE.Matrix4().compose(sp.p0, sp.q0, sp.s)), restInv = rest.clone().invert();   // the pulley as built, not as turned now
+  const centre = sp.c.clone().applyMatrix4(rest), r = Math.max(sp.size.x, sp.size.y, sp.size.z) / 2 + 3;
+  const idx = new Set(t.local.map((v, i) => !t.owners[i] && v.distanceTo(centre) < r ? i : -1).filter(i => i >= 0));
+  return (t.wind = { sp, restInv, idx, inv });
+}
+const _d = new THREE.Matrix4();
+function windPoint(w, i, v, base) {                // v in the hand's space → where it is now that its pulley has turned
+  if (!w || !w.idx.has(i)) return v;
+  _d.copy(w.inv).multiply(w.sp.o.matrixWorld).multiply(w.restInv); return v.applyMatrix4(_d);
+}
+
+const FINGER_PULLEYS = ['pulley-servo', 'pulley-robring'].map(n => spinner(byName(n)));
+// tap timing as in sound_states_hat.ino: in 130 ms, out 300 ms; a beat within 250 ms of the last tap is skipped. Depth approximate (see the finger page)
+const TRAVEL = 480, TAP_IN = 130, TAP_OUT = 300, TAP_GAP = TAP_IN + 120, TAP_DEPTH = .2;
+let launches = [], lastTap = -1e9, beatLog = [];     // beatLog: each beat as it reaches the hat, and whether the finger tapped for it
+
+/* ===== labels pinned to the model: the sensor and the finger it drives ===== */
+const tag = html => { const d = document.createElement('div'); d.className = 'tag3d'; d.innerHTML = html; host.appendChild(d); return d; };
+const sensorTag = tag('Heart sensor<small><b id="tagBpm">–</b> BPM · fingertip here</small>');
+const fingerTag = tag('Single finger<small>one tap per heartbeat</small>');
+const sensorAt = byName('hb-max-sensor-led') || byName('heart-base'), fingerAt = byName('finger-mount');
+const _v = new THREE.Vector3();
+const _ray = new THREE.Raycaster(), _w = new THREE.Vector3(); let pinTick = 0;
+function hidden(obj, el) {                 // is something else in front of it? (checked a few times a second)
+  if (pinTick % 8) return el.dataset.hid === '1';
+  obj.getWorldPosition(_w); const d = _w.distanceTo(camera.position);
+  _ray.set(camera.position, _w.clone().sub(camera.position).normalize()); _ray.far = d - 12;
+  const hit = _ray.intersectObjects(allMeshes.filter(m => m.visible && m.material.opacity > .5), false)[0];
+  let mine = false; if (hit) { let q = hit.object; while (q) { if (q === obj || q === obj.parent) { mine = true; break; } q = q.parent; } }
+  el.dataset.hid = hit && !mine ? '1' : ''; return !!(hit && !mine); }
+function pin(el, obj, dy, show) {
+  if (!obj || !show || hidden(obj, el)) { el.style.display = 'none'; return; }
+  obj.getWorldPosition(_v); _v.project(camera);
+  if (_v.z > 1) { el.style.display = 'none'; return; }
+  el.style.display = ''; el.style.transform = `translate(${((_v.x + 1) / 2 * host.clientWidth).toFixed(1)}px, ${((1 - _v.y) / 2 * host.clientHeight + dy).toFixed(1)}px) translate(-50%, -100%)`; }
+
+/* ===== the plots ===== */
+function canvasOf(id) { const c = $(id), w = c.clientWidth, h = c.clientHeight, d = devicePixelRatio || 1;
+  if (!w) return null; if (c.width !== Math.round(w * d)) { c.width = Math.round(w * d); c.height = Math.round(h * d); }
+  const x = c.getContext('2d'); x.setTransform(d, 0, 0, d, 0, 0); x.clearRect(0, 0, w, h); x.font = '10.5px -apple-system,sans-serif'; return { x, w, h }; }
+const HEART = 'rgb(206,72,72)';
+// drawn like the hat's own phone page: a faint baseline, one red line, the number underneath
+function drawPlots(T) {
+  const a = canvasOf('hrPlot'); if (!a) return; const { x, w, h } = a;
+  x.font = '12px -apple-system,sans-serif'; x.fillStyle = 'rgba(231,227,218,.3)';
+  if (src === 'hand') { x.strokeStyle = 'rgba(231,227,218,.08)'; x.beginPath(); x.moveTo(0, h / 2); x.lineTo(w, h / 2); x.stroke();
+    x.fillText('By hand: no heartbeat, so the single finger rests', 0, h / 2 - 8); return; }
+  const span = 30000, pts = beats.filter(p => p.t > T - span);
+  const hi = Math.max(rest + 30, ...pts.map(p => p.hr + 4)), lo = Math.min(rest - 10, ...pts.map(p => p.hr - 4));
+  const X = t => w - (T - t) / span * w, Y = v => 6 + (1 - (v - lo) / (hi - lo)) * (h - 12);
+  x.strokeStyle = 'rgba(231,227,218,.1)'; x.beginPath(); x.moveTo(0, Y(rest)); x.lineTo(w, Y(rest)); x.stroke();
+  x.font = '11px -apple-system,sans-serif'; x.fillText(`${rest} baseline`, 2, Y(rest) - 5);
+  if (pts.length < 2) { x.font = '12px -apple-system,sans-serif'; x.fillText('waiting for beats…', 0, 14); return; }
+  x.strokeStyle = HEART; x.lineWidth = 2; x.lineJoin = 'round'; x.beginPath(); pts.forEach((p, i) => i ? x.lineTo(X(p.t), Y(p.hr)) : x.moveTo(X(p.t), Y(p.hr))); x.stroke();
+  const lp = pts[pts.length - 1]; x.fillStyle = HEART; x.beginPath(); x.arc(X(lp.t), Y(lp.hr), 2.5, 0, 7); x.fill(); }
+
+/* ===== the Sound States model, as on the hat (sound_states_hat/data/index.html, 11-15); copied from the hand page ===== */
+const _smooth01 = t => t * t * (3 - 2 * t);
+function stemGainFor(curve, a) { a = clamp(a, 0, 1); switch (curve) {
+  case 'floor': return .85 + .15 * a; case 'rise': return .20 + .80 * _smooth01(a); case 'color': return .30 + .70 * _smooth01(a); case 'peak': return Math.pow(a, 1.6); default: return 1; } }
+const sliderToFreq = v => 350 * Math.pow(18000 / 350, clamp(v, 0, 100) / 100);
+const algoAtmosVal = a => 55 + a * 45;
+let rest = 70;
+const bpmToArousal = b => clamp((b - rest) / 25, -1, 1);
+const EQ = { flat: { low: [100, 0], mid: [1000, 0, 1], high: [8000, 0] }, clear: { low: [150, -2], mid: [2800, 5, 1], high: [11000, 2] },
+  grand: { low: [100, 5], mid: [800, -8, .6], high: [10000, 5] }, power: { low: [55, 6], mid: [400, -8, .7], high: [8000, 8] } };
+// Relax K2: match briefly → guide → end calm; heart still rising → slow down, never push
+const RELAX_MATCH_SEC = 10, RELAX_GUIDE_SEC = 60, RELAX_CALM_ATMOS = 45, RELAX_ZONE = 5;
+let guide = null;
+function relaxAtmos(bpm, now) {
+  const match = algoAtmosVal(bpmToArousal(bpm));
+  if (!guide) guide = { t0: now, last: now, level: 1, lastHr: bpm };
+  const g = guide, dt = (now - g.last) / 1000; g.last = now;
+  if ((now - g.t0) / 1000 > RELAX_MATCH_SEC) { let pace = 1; if (bpm <= rest + RELAX_ZONE) pace = 1.5; else if (bpm > g.lastHr + 1) pace = .3;
+    g.level = Math.max(0, g.level - dt / RELAX_GUIDE_SEC * pace); }
+  g.lastHr = bpm;
+  if (match <= RELAX_CALM_ATMOS) return Math.max(30, match);
+  return RELAX_CALM_ATMOS + (match - RELAX_CALM_ATMOS) * g.level; }
+// Motion K1: follow you up, never dim (no age here → 60 BPM above baseline = full effort)
+const motionEffort = b => clamp((b - rest) / 60, 0, 1);
+const effortAtmos = e => 80 + 20 * clamp((e - .3) / .6, 0, 1);
+
+const LAYERS = [{ key: 'piano', lab: 'Rhodes', f: 'index', curve: 'floor', col: '--piano' }, { key: 'bass', lab: 'Bass', f: 'middle', curve: 'rise', col: '--bass' },
+  { key: 'synth', lab: 'Colour', f: 'ring', curve: 'color', col: '--synth' }, { key: 'drums', lab: 'Drums', f: 'pinky', curve: 'peak', col: '--drums' }];
+const BANDS = [{ lab: 'Low', sub: '40–150 Hz', f: 'index', lo: 40, hi: 150, col: '--bass' }, { lab: 'Low-mid', sub: '150–600 Hz', f: 'middle', lo: 150, hi: 600, col: '--piano' },
+  { lab: 'High-mid', sub: '0.6–3 kHz', f: 'ring', lo: 600, hi: 3000, col: '--synth' }, { lab: 'High', sub: '3–12 kHz', f: 'pinky', lo: 3000, hi: 12000, col: '--drums' }];
+const STATES = {
+  relax: { name: 'Relax', song: 'Bossa Afternoon', voices: LAYERS, demoAt: 29.7, dance: .5, quick: () => .6, bpm: 139.4, waveBars: () => 4, waveA: .35, thumb: [.12, .7],
+    note: '<b>Relax · Bossa Afternoon.</b> Four stems, one finger each. A voice comes in, its finger straightens; it leaves, the finger curls back over the ear. Your heart sets how open the hand sits; then the music slowly guides it closed.' },
+  motion: { name: 'Motion', song: 'Lo-fi Cardio', voices: BANDS, demoAt: 0, dance: .65, quick: e => .7 + .3 * e, bpm: 127.1, waveBars: e => e < .5 ? 2 : 1, waveA: .45, thumb: [.35, .9],
+    note: '<b>Motion · Lo-fi Cardio.</b> The song plays whole, so the four fingers listen to four frequency bands of it. The harder your heart works, the wider and quicker the hand; it never fully closes.' } };
+const STYLE_NOTE = { beat: '<b>Beat.</b> Each finger jumps with the hits of its own voice.',
+  wave: '<b>Wave.</b> A wave runs across the hand. Its shape is designed; its pace is the song\'s tempo (Relax: one wave every 4 bars · Motion: every 2 bars, every bar past half effort), each finger\'s size is how loud its voice is, and its centre follows the heart.' };
+const SRC_NOTE = { live: '<b>Live</b> needs the real hat: a fingertip rests on the sensor, and the hat\'s own board taps the single finger the moment a beat arrives. Online, pick one of the other three.',
+  rec: '<b>Recorded.</b> A real minute of heartbeats, recorded on the heart base on 15 Nov 2026 (baseline set to 70 BPM), played in a loop.',
+  sim: '<b>Simulated.</b> Written for the demo, not a heart reading: in Relax the heart rises and is guided down, and a breathing ripple appears; in Motion it climbs to a workout and starts to cool.',
+  hand: '<b>By hand.</b> Not a heart reading: the slider is the arousal (Relax) or the effort (Motion). There is no heartbeat, so the single finger rests.' };
+let state = 'relax', handStyle = 'beat', src = 'rec';
+let vt = 0, last = performance.now();          // page clock (ms)
+
+/* ===== heart sources: a real recording, a written demo, or by hand ===== */
+// a real minute: beat-to-beat intervals (ms) from the heart base, 15 Nov 2026
+const IBI = [651,637,621,588,625,632,642,643,649,704,670,675,683,686,643,657,652,659,635,640,632,647,631,622,625,629,630,612,611,608,614,615,616,622,600,604,611,610,600,599,598,605,600,597,612,621,610,595,609,619,615,599,589,617,616,617,603,603,628,616,603,608,627,602,625,623,600,595,621,630,614,604,611,619,605,597,599,597,582,590,597,628,614,614,646,637,618,627,622,629,604,610,601,599,591,605,616,604,598,615,614,610,610,600,599,596,593,576,579,573,592,586,574,582,569,575,569,577,600,590,604,607,600,621,600,598,582,591,560,581,590,621,621,626,641,655,623,624,639,594,617];
+let beats = [], flags = [], ripple = 0, rippleRaw = 0;
+function addBeat(t, ibi) {
+  launches.push({ t0: t, ibi, landed: false });                  // every beat that arrives runs to the hat, clean or not
+  const recent = beats.slice(-7).map(b => 60000 / b.hr).sort((a, b) => a - b), med = recent.length ? recent[recent.length >> 1] : ibi;
+  const ok = ibi >= 333 && ibi <= 1500 && (recent.length < 3 || Math.abs(ibi - med) / med < .2);
+  flags.push(ok); if (flags.length > 20) flags.shift();
+  if (ok) { beats.push({ t, hr: 60000 / ibi }); if (beats.length > 240) beats.shift(); } }
+function updateRipple(now, dt) {
+  const quality = flags.length < 6 ? 0 : flags.filter(Boolean).length / flags.length;
+  const lastB = beats[beats.length - 1]; let target = 0;
+  if (lastB && now - lastB.t < 3000 && quality >= .7 && beats.length >= 6) {
+    const win = beats.filter(b => b.t > lastB.t - 10000), mean = win.reduce((s, b) => s + b.hr, 0) / win.length;
+    rippleRaw = lastB.hr - mean; target = clamp(rippleRaw / 5, -1, 1); } else rippleRaw = 0;
+  ripple += (target - ripple) * Math.min(1, dt / .6); }
+const bpmFromBeats = () => { const b = beats.slice(-4); return b.length ? Math.round(b.reduce((s, x) => s + x.hr, 0) / b.length) : 0; };
+let recIdx = 0, recNext = 0, sim = null, handA = 0;
+function demoHr(t) { const natural = .9 * Math.sin(2 * Math.PI * t / 3.7) + .6 * Math.sin(2 * Math.PI * t / 5.3 + 1);
+  if (state === 'motion') return rest + 2 + 48 * ease((t - 6) / 20) - 18 * ease((t - 40) / 12) + natural;
+  const level = rest - 2 + 24 * ease((t - 9) / 6) - 30 * ease((t - 18) / 14), guided = ease((t - 20) / 10);
+  return level + (1 - guided) * natural + 5 * guided * Math.sin(2 * Math.PI * .1 * (t - 20)); }
+const DEMO_DUR = 52;
+
+/* ===== audio: both songs loaded at Begin; a switch never fetches mid-session ===== */
+let ctx, stemFilter, eqLow, eqMid, eqHigh, master, srcs = [], stems = [], running = false, starting = false, startAt = -1e9, eqKey = 'clear', lastEQ = 0;
+const songs = {};
+function ensureAudio() { if (ctx) return;
+  try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {}
+  ctx = new (window.AudioContext || window.webkitAudioContext)();
+  stemFilter = ctx.createBiquadFilter(); stemFilter.type = 'lowpass'; stemFilter.frequency.value = 18000;
+  eqLow = ctx.createBiquadFilter(); eqLow.type = 'lowshelf'; eqMid = ctx.createBiquadFilter(); eqMid.type = 'peaking'; eqHigh = ctx.createBiquadFilter(); eqHigh.type = 'highshelf';
+  master = ctx.createGain(); master.gain.value = 0; const lim = ctx.createDynamicsCompressor(); lim.threshold.value = -3; lim.ratio.value = 12;
+  stemFilter.connect(eqLow); eqLow.connect(eqMid); eqMid.connect(eqHigh); eqHigh.connect(master); master.connect(lim); lim.connect(ctx.destination); }
+const tapOf = node => { const an = ctx.createAnalyser(); an.fftSize = 512; node.connect(an); return an; };
+async function fetchBuf(p, done) { const r = await fetch(p); if (!r.ok) throw new Error(p + ' ' + r.status); const b = await ctx.decodeAudioData(await r.arrayBuffer()); done && done(); return b; }
+async function loadSongs(onFile) {
+  if (!songs.relax) {
+    const bufs = await Promise.all(LAYERS.map(L => fetchBuf('audio/relax2/' + L.key + '.m4a', onFile)));
+    const len = Math.max(...bufs.map(b => b.length));                // the stems differ in length: pad, so every loop stays in sync
+    const padded = bufs.map(b => { if (b.length === len) return b; const nb = ctx.createBuffer(b.numberOfChannels, len, b.sampleRate);
+      for (let c = 0; c < b.numberOfChannels; c++) nb.copyToChannel(b.getChannelData(c), c); return nb; });
+    songs.relax = { bufs: padded, voices: LAYERS.map(() => { const g = ctx.createGain(); g.gain.value = 0; g.connect(stemFilter); return { g, an: tapOf(g), buf: new Float32Array(512) }; }) }; }
+  if (!songs.motion) {
+    const buf = await fetchBuf('audio/motion1/song.m4a', onFile);
+    const whole = ctx.createGain(); whole.connect(stemFilter);
+    songs.motion = { bufs: [buf], whole, voices: BANDS.map(B => { const hp = ctx.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = B.lo;
+      const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = B.hi; whole.connect(hp); hp.connect(lp); return { g: null, an: tapOf(lp), buf: new Float32Array(512) }; }) }; } }
+function killSources() { const old = srcs; srcs = []; old.forEach(x => { try { x.stop(); } catch (e) {} x.disconnect(); }); }
+function startSong(offset) { const s = songs[state]; if (!s) return;
+  killSources(); stems = s.voices; resetDance(); startAt = vt;
+  if (state === 'relax') s.voices.forEach(v => { v.g.gain.cancelScheduledValues(0); v.g.gain.value = 0; });
+  const t = ctx.currentTime, t0 = t + .05;
+  master.gain.cancelScheduledValues(t); master.gain.setValueAtTime(0, t); master.gain.linearRampToValueAtTime(.9, t0 + 1.5);
+  srcs = s.bufs.map((b, i) => { const x = ctx.createBufferSource(); x.buffer = b; x.loop = true; x.connect(s.whole || s.voices[i].g); x.start(t0, offset % b.duration); return x; }); }
+function stopRun() { running = false; stems = [];
+  if (ctx) { const t = ctx.currentTime; master.gain.cancelScheduledValues(t); master.gain.setTargetAtTime(0, t, .12); const old = srcs; srcs = [];
+    setTimeout(() => old.forEach(x => { try { x.stop(); } catch (e) {} x.disconnect(); }), 700); }
+  $('begin').classList.remove('gone'); $('begin').textContent = `Begin · ${STATES[state].name}`; }
+function applyEQ(k) { eqKey = k; if (!ctx) return; const p = EQ[k], r = ctx.currentTime + .5;
+  eqLow.frequency.value = p.low[0]; eqLow.gain.linearRampToValueAtTime(p.low[1], r);
+  eqMid.frequency.value = p.mid[0]; eqMid.Q.value = p.mid[2]; eqMid.gain.linearRampToValueAtTime(p.mid[1], r);
+  eqHigh.frequency.value = p.high[0]; eqHigh.gain.linearRampToValueAtTime(p.high[1], r); }
+
+/* ===== the fingers: the hat's rule (Beat / Wave), the hat's motion limits ===== */
+const OPEN_FLOOR = .15, RIPPLE = .25, danceEnv = [0, 0, 0, 0], danceMean = [0, 0, 0, 0], danceLvl = [0, 0, 0, 0], bandLong = [0, 0, 0, 0],
+  heardAt = [-1e9, -1e9, -1e9, -1e9], onAmt = [0, 0, 0, 0], waveLoud = [.5, .5, .5, .5], VOICE_THR = .006, VOICE_HOLD = 1200;
+let thumbT = 0, effort = 0, wavePh = 0, atm = 55, atmT = 55;
+const RANGE = { floor: [.85, 1], rise: [.2, 1], color: [.3, 1], peak: [0, 1] };
+const fingerOpen = (curve, g) => { const [lo, hi] = RANGE[curve] || [0, 1]; return clamp((g - lo) / (hi - lo), 0, 1); };
+const liveliness = a => { const L = clamp((a + 1) / 2, 0, 1); return { speed: .75 + .6 * L, sway: .8 + .7 * L }; };
+const motionLiveliness = e => ({ speed: 1 + .5 * e, sway: 1.1 + .9 * e });
+function resetDance() { for (let i = 0; i < 4; i++) { danceEnv[i] = danceMean[i] = danceLvl[i] = bandLong[i] = 0; onAmt[i] = 0; heardAt[i] = -1e9; waveLoud[i] = .5; } }
+function voiceOn(i, g, now, dt) { const st = stems[i]; if (!st) return 0;
+  st.an.getFloatTimeDomainData(st.buf); let s = 0; for (const x of st.buf) s += x * x;
+  const raw = Math.sqrt(s / st.buf.length) / Math.max(g, .05);
+  if (state === 'motion') { bandLong[i] = bandLong[i] ? bandLong[i] + (raw - bandLong[i]) * Math.min(1, dt / 20) : raw; if (raw > bandLong[i] * .2) heardAt[i] = now; }
+  else if (raw > VOICE_THR) heardAt[i] = now;
+  if (!danceMean[i] && raw > 0) danceEnv[i] = danceMean[i] = raw;
+  const tau = raw > danceEnv[i] ? .03 : .15; danceEnv[i] += (raw - danceEnv[i]) * Math.min(1, dt / tau);
+  danceMean[i] += (danceEnv[i] - danceMean[i]) * Math.min(1, dt / 4);
+  danceLvl[i] = clamp((danceEnv[i] - danceMean[i]) / (danceMean[i] * .35 + 1e-6), -1, 1);
+  onAmt[i] += ((now - heardAt[i] < VOICE_HOLD ? 1 : 0) - onAmt[i]) * Math.min(1, dt / .4); return onAmt[i]; }
+// sound_states_hat.ino stepFingers(): full travel ≥ 1.8 s × speed, quicker with `quick` (not the thumb); thumb full travel 3 s
+const VMAX = 1 / 1.8, AMAX = VMAX / .5, VMAX_T = 1 / 3, AMAX_T = VMAX_T / .8, KP = 1.6;
+// 11-19 (user): with the servos off the fingers spring straight (the rubber bands), so the page starts that way; Begin closes the hand first
+let poweredOff = true;
+const pos = [1, 1, 1, 1, 1], vel = [0, 0, 0, 0, 0];
+function stepFingers(target, rip, dt, speed, quick) {
+  for (let i = 0; i < 5; i++) { const q = i == 4 ? 0 : quick, tg = running ? clamp(target[i] + rip * RIPPLE, 0, 1) : poweredOff ? 1 : 0;
+    const vm = (i == 4 ? VMAX_T : VMAX) * speed * (1 + 1.5 * q), am = (i == 4 ? AMAX_T : AMAX) * speed * (1 + 1.5 * q) * (1 + 4 * q);
+    const vdes = clamp((tg - pos[i]) * KP * (1 + 3 * q), -vm, vm); vel[i] += clamp(vdes - vel[i], -am * dt, am * dt); pos[i] = clamp(pos[i] + vel[i] * dt, 0, 1); } }
+
+/* ===== the panel ===== */
+function buildRows() { const V = STATES[state].voices;
+  $('rows').innerHTML = V.map((L, i) => `<div class="row"><div class="rlab" style="color:rgb(var(${L.col}))">${L.lab}<small>${L.sub ? L.sub + ' · ' : ''}${L.f} finger</small></div>
+    <div class="bar"><i id="g${i}" style="background:rgb(var(${L.col}))"></i></div><div class="pct" id="p${i}">–</div></div>`).join('')
+    + `<div class="row"><div class="rlab" style="color:var(--muted)">Whole music<small>thumb, slow</small></div><div class="bar"><i id="g4" style="background:rgba(231,227,218,.6)"></i></div><div class="pct" id="p4">–</div></div>`; }
+const seg = (id, key, fn) => document.querySelectorAll(`#${id} button`).forEach(b => b.onclick = () => {
+  if (fn(b.dataset[key]) === false) return;
+  document.querySelectorAll(`#${id} button`).forEach(x => x.classList.toggle('on', x === b)); });
+function resetRun() { wavePh = 0; guide = null; atm = atmT = state === 'motion' ? 80 : 55; thumbT = 0; lastEQ = 0; effort = 0; resetDance();
+  beats = []; flags = []; beatLog = []; recIdx = 0; recNext = vt + 400; sim = { t0: vt, ph: 0, lastBeat: vt }; }
+function setState(st) { if (running) stopRun(); state = st; buildRows(); resetRun();
+  $('stateNote').innerHTML = STATES[st].note; $('endL').textContent = st === 'motion' ? 'resting' : 'settled'; $('endR').textContent = st === 'motion' ? 'full effort' : 'activated';
+  $('begin').textContent = ctx ? `Begin · ${STATES[st].name}` : 'Begin · hear it move'; }
+function setStyle(s) { handStyle = s; $('styleNote').innerHTML = STYLE_NOTE[s]; }
+function setSrc(s) {
+  if (s === 'live') { $('srcNote').innerHTML = SRC_NOTE.live; return false; }        // shown, not played: it needs the hardware
+  src = s; $('handBox').classList.toggle('hide', s !== 'hand'); $('srcNote').innerHTML = SRC_NOTE[s];
+  $('badge').textContent = { rec: 'recorded', sim: 'simulated', hand: 'by hand' }[s]; $('hstat').textContent = { rec: 'recorded · 15 Nov', sim: 'simulated', hand: 'by hand' }[s]; resetRun(); if (running) startSong(s === 'sim' ? STATES[state].demoAt : 0); }
+seg('stateSeg', 'state', setState); seg('styleSeg', 'style', setStyle); seg('srcSeg', 'src', setSrc);
+$('aSlider').oninput = e => handA = e.target.value / 100;
+$('restart').onclick = () => { resetRun(); if (running) startSong(src === 'sim' ? STATES[state].demoAt : 0); };
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+$('begin').onclick = async () => { if (running || starting) return; starting = true; poweredOff = false; const b = $('begin'); b.disabled = true;
+  try { ensureAudio(); ctx.resume();
+    if (!songs.relax || !songs.motion) { let done = 0; const say = () => b.textContent = `Loading the songs… ${done}/5`; say(); await loadSongs(() => { done++; say(); }); }
+    b.textContent = 'Closing the hand…'; const t0 = performance.now();
+    while (Math.max(...pos) > .04 && performance.now() - t0 < 3500) await sleep(100);
+    resetRun(); startSong(src === 'sim' ? STATES[state].demoAt : 0); running = true; applyEQ(eqKey); b.classList.add('gone'); }
+  catch (e) { b.textContent = 'Could not load the songs: ' + e.message; }
+  finally { starting = false; b.disabled = false; } };
+setState('relax'); setStyle('beat'); setSrc('rec');
+
+/* ===== legend + card ===== */
+for (const [g, p] of Object.entries(PARTS)) {
+  const b = document.createElement('button'); b.dataset.g = g; b.innerHTML = `${p.name}<span class="sw" style="background:${p.col}"></span>`;
+  b.onclick = () => focus(g); $('legend').appendChild(b);
+}
+let focused = null, xray = false;
+function showCard(g) {
+  if (!g) { $('card').innerHTML = HOW; return; }
+  const p = PARTS[g]; $('card').innerHTML = `<button class="x" aria-label="Close">×</button><h3>${p.name}</h3><div class="where">${p.where}</div>${p.html}`;
+  $('card').querySelector('.x').onclick = () => focus(g);
+  if (g === 'power') { $('card').querySelectorAll('[data-pw]').forEach(b => b.onclick = () => setPower(b.dataset.pw)); setPower(power); }
+}
+$('card').addEventListener('click', e => { const b = e.target.closest('.closer'); if (b) openDetail(b.dataset.open); });
+function paint() {
+  for (const m of allMeshes) {
+    if (m.userData.head && headStyle === 'ghost') continue;
+    const mine = !focused || m.userData.group === focused || (focused === 'heart' && m.userData.group === 'link');
+    const o = !mine ? .1 : (xray && m.userData.printed) ? .28 : 1;
+    m.material.opacity = o; m.material.depthWrite = o === 1;
+  }
+  const handOn = !focused || focused === 'hand';
+  lineMat.opacity = bandMat.opacity = handOn ? 1 : .1;
+}
+function focus(g) {
+  focused = focused === g ? null : g; paint();
+  document.querySelectorAll('#legend button').forEach(b => b.classList.toggle('on', b.dataset.g === focused));
+  showCard(focused);
+  if (focused && G[focused]) flyTo(G[focused].centre.clone().add(G[focused].explode.clone().multiplyScalar(exploded)), null, Math.max(360, info.groups[focused].size * 2.6));
+}
+showCard(null);
+$('xray').onclick = () => { xray = !xray; $('xray').classList.toggle('on', xray); paint(); };
+
+/* ===== a closer look: the detail page opens over the hat and moves with it ===== */
+// it is a step in the browser's history, so Back (or Esc, or the button) returns to the hat; a fresh iframe each time adds no history of its own
+let detailKind = null, frame = null;
+function openDetail(k) {
+  detailKind = k; frame = document.createElement('iframe'); frame.title = 'A closer look'; frame.src = DETAIL[k];
+  $('detail').appendChild(frame); $('detail').hidden = false; $('detailClose').focus();
+  history.pushState({ detail: k }, '', '#look-' + k); }
+function hideDetail() { detailKind = null; $('detail').hidden = true; frame?.remove(); frame = null; }
+function closeDetail() { if (history.state?.detail) history.back(); else hideDetail(); }
+addEventListener('popstate', () => { if (detailKind) hideDetail(); });
+if (location.hash.startsWith('#look-')) history.replaceState(null, '', location.pathname + location.search);
+$('detailClose').onclick = closeDetail;
+addEventListener('message', e => { if (e.data?.type === 'close-detail') closeDetail(); });   // Esc inside the closer look
+addEventListener('keydown', e => { if (e.key === 'Escape') { if (detailKind) closeDetail(); else if (focused) focus(focused); } });
+const tell = msg => { if (detailKind && frame?.contentWindow) frame.contentWindow.postMessage(msg, '*'); };
+
+/* ===== click a part in the model ===== */
+const ray = new THREE.Raycaster(), ndc = new THREE.Vector2(); let down = null;
+renderer.domElement.addEventListener('pointerdown', e => down = [e.clientX, e.clientY]);
+renderer.domElement.addEventListener('pointerup', e => {
+  if (!down || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 5) return;
+  const r = renderer.domElement.getBoundingClientRect(); ndc.set((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1); ray.setFromCamera(ndc, camera);
+  const hit = ray.intersectObjects([...allMeshes, ...tubes.map(t => t.mesh)].filter(m => m.visible && m.material.opacity > .5), false)[0];
+  const g = hit && hit.object.userData.group; if (!g) return;
+  const k = g === 'link' ? 'heart' : g; if (k !== focused) focus(k);
+});
+
+/* ===== views, explode, spin ===== */
+let fly = null;
+function flyTo(target, dir, dist) {
+  const from = { p: camera.position.clone(), t: controls.target.clone() };
+  const d = dir ? new THREE.Vector3(...dir).normalize() : camera.position.clone().sub(controls.target).normalize();
+  fly = { from, to: { t: target.clone(), p: target.clone().add(d.multiplyScalar(dist)) }, t0: performance.now() };
+}
+function setView(v) { document.querySelectorAll('#views button').forEach(b => b.classList.toggle('on', b.dataset.v === v));
+  const [dir, tgt, dist] = VIEWS[v], narrow = host.clientWidth / host.clientHeight < 1.2;   // a tall screen: centre on the hat, the heart base may leave the frame
+  flyTo(new THREE.Vector3(...(narrow && v === 'front' ? [60, -40, -30] : tgt)), dir, dist * (narrow ? .8 : 1) + (exploded ? 250 : 0)); }
+document.querySelectorAll('#views button').forEach(b => b.onclick = () => setView(b.dataset.v));
+let exploded = 0, explodeTo = 0, spin = false;
+$('explode').onclick = () => { explodeTo = explodeTo ? 0 : 1; $('explode').classList.toggle('on', !!explodeTo); $('explode').textContent = explodeTo ? 'Put together' : 'Take apart'; };
+$('spin').onclick = () => { spin = !spin; $('spin').classList.toggle('on', spin); };
+camera.position.set(0, 200, -1300); controls.target.set(...VIEWS.front[1]); setView('front');
+
+/* ===== loop: heart → rule → sound → fingers → the model ===== */
+renderer.setAnimationLoop(now => {
+  const dt = Math.min(.1, (now - last) / 1000); last = now; vt += dt * 1000; const T = vt;
+  // the heart
+  let bpm = 0, ready = false;
+  if (src === 'rec') { while (T >= recNext) { const ibi = IBI[recIdx++ % IBI.length]; addBeat(recNext, ibi); recNext += ibi; } bpm = bpmFromBeats(); ready = beats.length >= 6; }
+  else if (src === 'sim') { let t = (T - sim.t0) / 1000; if (t >= DEMO_DUR) { resetRun(); if (running) startSong(STATES[state].demoAt); t = 0; }
+    const h = demoHr(t); sim.ph += h / 60 * dt; if (sim.ph >= 1) { sim.ph -= 1; const tb = T - sim.ph / (h / 60) * 1000; addBeat(tb, tb - sim.lastBeat); sim.lastBeat = tb; }
+    bpm = bpmFromBeats(); ready = beats.length >= 3; }
+  // the rule
+  const M = state === 'motion';
+  if (running) {
+    if (M) { if (src === 'hand') effort = (handA + 1) / 2; else if (ready) effort = motionEffort(bpm); if (src === 'hand' || ready) atmT = effortAtmos(effort); }
+    else if (src === 'hand') atmT = algoAtmosVal(handA); else if (ready) atmT = relaxAtmos(bpm, T); }
+  atm += (atmT - atm) * (src === 'hand' ? .08 : .02);
+  const arousal = (atm - 55) / 45;
+  const k = M ? (effort > .6 ? 'power' : 'grand') : arousal < -.25 ? 'flat' : 'clear';
+  if (k !== eqKey && (src === 'hand' || now - lastEQ > 12000)) { applyEQ(k); lastEQ = now; }
+  const gains = M ? BANDS.map(() => 1) : LAYERS.map(L => stemGainFor(L.curve, atm / 100));
+  if (ctx && running) { const t = ctx.currentTime + .05; if (!M) stems.forEach((s, i) => s.g.gain.linearRampToValueAtTime(gains[i], t));
+    stemFilter.frequency.linearRampToValueAtTime(sliderToFreq(atm), t); }
+  if (src === 'hand') { ripple += (0 - ripple) * Math.min(1, dt / .6); rippleRaw = 0; } else updateRipple(T, dt);
+  // the hand
+  const S0 = STATES[state], live = M ? motionLiveliness(effort) : liveliness(arousal), DANCE = S0.dance, quick = S0.quick(effort);
+  const mOpen = .45 + .55 * clamp((atm - 80) / 20, 0, 1);
+  const base = M ? BANDS.map(() => mOpen) : LAYERS.map(L => fingerOpen(L.curve, stemGainFor(L.curve, atm / 100)));
+  const heard = base.map((b, i) => { const on = running ? voiceOn(i, gains[i], now, dt) : 0; return on * (OPEN_FLOOR + (1 - OPEN_FLOOR) * b); });
+  const moving = heard.map((h, i) => clamp(h * (1 - DANCE) + DANCE * onAmt[i] * (.5 + .5 * clamp(danceLvl[i] * live.sway, -1, 1)), 0, 1));
+  if (handStyle === 'wave' && running) { wavePh += dt / (S0.waveBars(effort) * 4 * 60 / S0.bpm);
+    for (let i = 0; i < 4; i++) { waveLoud[i] += (clamp(.5 + .5 * danceLvl[i], 0, 1) - waveLoud[i]) * Math.min(1, dt / .8);
+      moving[i] = clamp(.3 + .4 * heard[i] + onAmt[i] * S0.waveA * (.6 + .4 * waveLoud[i]) * Math.min(1.3, live.sway) * Math.sin(2 * Math.PI * wavePh - .7 * i), 0, 1); } }
+  thumbT += ((moving[0] + moving[1] + moving[2] + moving[3]) / 4 - thumbT) * Math.min(1, dt / 1.5);
+  const [TL, TH] = S0.thumb; moving.push(clamp((thumbT - TL) / (TH - TL), 0, 1));
+  const opening = ease((T - startAt) / 3000); for (let i = 0; i < 5; i++) moving[i] *= opening;
+  stepFingers(moving, ripple * opening, dt, live.speed, quick);
+  // the panel
+  const bars = [0, 1, 2, 3].map(i => M ? onAmt[i] : gains[i]).concat(moving[4]);
+  for (let i = 0; i < 5; i++) { const g = $('g' + i); if (g) g.style.transform = `scaleX(${bars[i].toFixed(3)})`; const p = $('p' + i); if (p) p.textContent = Math.round(pos[i] * 100) + '%'; }
+  const hrTxt = src === 'hand' ? '–' : String(bpm || '–'), ripTxt = src === 'hand' ? '–' : (rippleRaw >= 0 ? '+' : '') + rippleRaw.toFixed(1);
+  const phTxt = !running ? 'waiting' : M ? `effort ${Math.round(effort * 100)}%` : src === 'hand' ? 'by hand' : !guide ? '–' : (T - guide.t0) / 1000 < RELAX_MATCH_SEC ? 'matching' : guide.level <= 0 ? 'settled' : `guiding ${Math.round((1 - guide.level) * 100)}%`;
+  $('hr').textContent = hrTxt; $('rip').textContent = ripTxt; $('phase').textContent = phTxt; $('hrNow').textContent = hrTxt; $('tagBpm').textContent = hrTxt;
+
+  // the heartbeat: launch at the base, travel the path, land on the hat, tap the finger
+  launches = launches.filter(L => T - L.t0 < TRAVEL + TAP_IN + TAP_OUT + 50);
+  const apart = exploded > .05; pathMesh.visible = !apart;
+  pulse.forEach(m => m.material.opacity = 0); let led = 0, land = 0;
+  for (const L of launches) {
+    const age = T - L.t0;
+    led = Math.max(led, 1 - age / 220);
+    if (age < TRAVEL && !apart) pulse.forEach((m, i) => { const u = (age - i * 18) / TRAVEL; if (u < 0 || u > 1) return;
+      m.position.copy(path.getPoint(ease(u))); m.material.opacity = Math.max(m.material.opacity, (1 - i / TRAIL) * .95); });
+    if (age >= TRAVEL) { land = Math.max(land, 1 - (age - TRAVEL) / 350);
+      if (!L.landed) { L.landed = true; const tapped = T - lastTap > TAP_GAP; if (tapped) lastTap = T; beatLog.push({ t: T, tap: tapped });
+        if (detailKind === 'finger') tell({ type: 'hat-beat', ibi: Math.round(L.ibi) }); } }
+  }
+  const d = T - lastTap, tap = d < TAP_IN ? ease(d / TAP_IN) : d < TAP_IN + TAP_OUT ? 1 - ease((d - TAP_IN) / TAP_OUT) : 0;
+  landGlow.material.opacity = apart ? 0 : .7 * Math.max(0, land); landGlow.scale.setScalar(1 + (1 - Math.max(0, land)) * 1.5);
+  if (ledMat) ledMat.emissiveIntensity = 2 + 10 * Math.max(0, led);
+  beatLog = beatLog.filter(L => T - L.t < 6500);
+  sensorTag.classList.toggle('hit', led > .3); fingerTag.classList.toggle('hit', tap > .3);
+  $('beatdot').classList.toggle('on', led > .3); $('beatdot2').classList.toggle('on', led > .3);
+  $('tlf').style.transform = `scaleY(${(1 - .4 * tap).toFixed(3)})`; $('tlf').style.opacity = (.6 + .4 * tap).toFixed(2);
+
+  // the model: open = straight; the thumb from the same rule, slower; the single finger dips on each beat
+  const curl = { index: (1 - pos[0]) * CURL_LIMIT.index, middle: (1 - pos[1]) * CURL_LIMIT.middle, ring: (1 - pos[2]) * CURL_LIMIT.ring, pinky: (1 - pos[3]) * CURL_LIMIT.pinky, thumb: (1 - pos[4]) * CURL_LIMIT.thumb };
+  for (const j of handJoints) j.o.quaternion.copy(j.rest).multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), jointAngle(j, curl[j.f])));
+  for (const j of fj) j.o.quaternion.copy(j.rest).multiply(new THREE.Quaternion().setFromAxisAngle(j.axis, TAP_DEPTH * tap * j.max));
+  PULLEYS.forEach((sp, i) => turn(sp, PULLEY_DEG * (1 - pos[i])));            // the servo turns as far as its finger is told to close
+  FINGER_PULLEYS.forEach(sp => turn(sp, PULLEY_DEG * TAP_DEPTH * tap));
+
+  // a closer look moves with this page: the hand gets every frame, the finger gets each beat (above)
+  if (detailKind === 'hand') tell({ type: 'hat-hand', state, style: handStyle, src, running, pos: pos.slice(), lim: CURL_LIMIT, bars, hr: hrTxt, rip: ripTxt, phase: phTxt });
+  if (detailKind === 'finger') tell({ type: 'hat-src', src });
+  if (detailKind) return;                                               // the hat is covered: keep the music and the rule going, skip the drawing
+  drawPlots(T);
+
+  if (fly) { const kf = ease((now - fly.t0) / 900); camera.position.lerpVectors(fly.from.p, fly.to.p, kf); controls.target.lerpVectors(fly.from.t, fly.to.t, kf); if (kf >= 1) fly = null; }
+  const prev = exploded; exploded += (explodeTo - exploded) * .08; if (Math.abs(explodeTo - exploded) < .001) exploded = explodeTo;
+  if (prev !== exploded) {
+    const ke = ease(exploded);
+    for (const g of Object.values(G)) g.roots.forEach(r => r.position.copy(r.userData.home).addScaledVector(g.explode, ke));
+    // the wires and the radio link stay where they are wired, so they fade while the parts are apart
+    for (const w of [...loose.wires, ...loose.link]) w.traverse(o => { if (o.isMesh) { o.visible = ke < .95; o.material.opacity = Math.min(o.material.opacity, 1 - ke); if (ke < .01) o.material.opacity = 1; } });
+    loose.link.forEach(l => l.visible = false);
+  }
+  updateTubes(xray);
+  controls.autoRotate = spin; controls.autoRotateSpeed = .6;
+  controls.update(); renderer.render(scene, camera);
+  const calm = exploded < .05 && !focused;
+  pinTick++; pin(sensorTag, sensorAt, -10, calm); pin(fingerTag, fingerAt, -14, calm);
+});
+</script>
+</body></html>

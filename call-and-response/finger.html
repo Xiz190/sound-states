@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Single Finger · Sound States</title>
+<style>
+:root{--bg:#0c0e14;--ink:#e7e3da;--muted:#a3a1ad;--faint:#85848f;--accent:#b9a16b;--rule:rgba(231,227,218,.12);--heart:206,72,72;--display:Georgia,"Songti SC",serif}
+*{box-sizing:border-box}html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);overflow:hidden}
+body{font:14px/1.5 -apple-system,"Helvetica Neue",Arial,sans-serif}
+#view{position:fixed;inset:0}
+.top{position:fixed;left:24px;top:20px;right:420px;pointer-events:none}
+.top a{pointer-events:auto;color:var(--faint);text-decoration:none;font-size:12px}.top a:hover{color:var(--ink)}
+.kick{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--faint);margin-top:10px}
+h1{font:400 30px/1.1 var(--display);margin:6px 0 4px}
+.sub{color:var(--muted);max-width:430px;font-size:13px}
+.panel{position:fixed;left:24px;bottom:22px;width:min(420px,calc(100vw - 48px));background:rgba(12,14,20,.84);border:1px solid var(--rule);border-radius:6px;padding:14px 16px;backdrop-filter:blur(6px)}
+.seg{display:flex;border:1px solid rgba(231,227,218,.28);border-radius:3px;overflow:hidden;margin-bottom:10px}
+.seg button{flex:1;font:inherit;font-size:13px;color:var(--muted);background:transparent;border:0;padding:7px 4px;cursor:pointer}
+.seg button+button{border-left:1px solid rgba(231,227,218,.28)}.seg button.on{color:var(--ink);background:rgba(231,227,218,.08)}
+.tools{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.tools button{font:inherit;font-size:12px;color:var(--muted);background:transparent;border:1px solid rgba(231,227,218,.28);border-radius:3px;padding:5px 9px;cursor:pointer}
+.tools button.on{color:var(--ink);background:rgba(231,227,218,.08)}
+canvas#strip{display:block;width:100%;height:96px}
+.meta{display:flex;justify-content:space-between;gap:12px;font-size:12px;color:var(--faint);margin-top:6px}
+.meta b{color:var(--ink);font:400 14px var(--display)}
+.side{position:fixed;right:24px;top:20px;bottom:22px;width:min(370px,calc(100vw - 48px));overflow:auto;background:rgba(12,14,20,.84);border:1px solid var(--rule);border-radius:6px;padding:16px 18px;backdrop-filter:blur(6px);font-size:13px;color:var(--muted)}
+.side h2{font:400 17px var(--display);color:var(--ink);margin:14px 0 6px}.side h2:first-child{margin-top:0}
+.side p{margin:0 0 8px}.side ol{margin:0 0 8px;padding-left:18px}.side li{margin:3px 0}
+.side b{color:var(--ink);font-weight:500}
+.side .note{font-size:12px;color:var(--faint)}
+.video{margin-top:10px;border:1px dashed rgba(231,227,218,.22);border-radius:4px;aspect-ratio:16/9;display:grid;place-items:center;text-align:center;color:var(--faint);font-size:12px;padding:10px}
+#loading{position:fixed;inset:0;display:grid;place-items:center;color:var(--faint);font-size:13px}
+/* 11-19: opened from the hat page (?embed=1): it taps with the heart chosen there */
+.embed .top > a,.embed #slow{display:none}
+.embed .top{top:62px}
+@media (max-width:900px){html,body{overflow:auto}.top{position:static;margin:16px}#view{position:relative;height:60vh}
+  .panel,.side{position:static;width:auto;margin:12px 16px}}
+</style></head>
+<body>
+<div id="view"></div>
+<div id="loading">Loading the finger…</div>
+<div class="top">
+  <a href="hat.html">← The hat</a>
+  <div class="kick">Sound States · Call and Response · On the body</div><h1>The single finger</h1>
+  <div class="sub">At the left ear, one finger taps once for every heartbeat. Below it is playing back a minute of a real heart, recorded on the heart base on 15 November. Drag to turn.</div>
+</div>
+
+<div class="panel">
+  <div class="seg" id="mode"><button data-m="tap" class="on">Tap, as on the hat</button><button data-m="full">Full bend, to show the line</button></div>
+  <canvas id="strip"></canvas>
+  <div class="meta"><span>Heart <b id="bpm">–</b> BPM</span><span>Beat interval <b id="ibi">–</b> ms</span><span>Finger <b id="pos">–</b></span></div>
+  <div class="tools"><button id="slow">Slow ×4</button><button id="xray">See the line</button></div>
+</div>
+
+<div class="side">
+  <h2>What it is</h2>
+  <p>The single finger from Assignment 1: three printed segments on screw axles, one micro servo with a pulley, and a single fishing line. The line is doubled over and knotted at the fingertip, not cut: one half runs back along the inside of the finger, the other along the back, and both ends wind onto the pulley in opposite directions. Turning one way pulls the inside half and curls the finger; turning back pulls the back half and straightens it. There is no rubber band: the servo moves the finger both ways. For the hat its frame was cut in half, and the servo sits flat on the cap on the left side, the finger leaning forward and down and curling toward the head.</p>
+  <h2>What it does</h2>
+  <p>One tap per heartbeat. The servo turns a little, the finger dips in about <b>0.13 s</b>, then comes back over <b>0.3 s</b>. It is a small dip, not a full bend: the hand on the other ear does the big movements; this finger only marks the beat. (The depth of the dip shown here is approximate.)</p>
+  <p>A beat that arrives while the finger is still dipping is skipped, not stacked, so a fast heart never makes it tremble.</p>
+  <h2>Where the beat comes from</h2>
+  <ol>
+    <li>A fingertip rests on the MAX30102 on the table.</li>
+    <li>The heart base (a second ESP32) reads the pulse 100 times a second and times each beat at the steepest point of its rise.</li>
+    <li>It sends the beat by radio (ESP-NOW) to the ESP32 on the hat.</li>
+    <li>The hat's ESP32 tells the PCA9685, channel 5, to tap.</li>
+  </ol>
+  <p class="note">The phone is not in this loop: the finger keeps tapping even with the page closed. With a recorded or simulated heart on the phone, the phone sends the beats instead.</p>
+  <h2>Filmed</h2>
+  <div class="video">From the finger side: the video goes here after the shoot.</div>
+</div>
+
+<script type="importmap">
+{ "imports": {
+  "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+  "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+} }
+</script>
+<script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+const $ = id => document.getElementById(id);
+const EMBED = new URLSearchParams(location.search).has('embed');
+if (EMBED) document.body.classList.add('embed');
+if (EMBED) addEventListener('keydown', e => { if (e.key === 'Escape') parent.postMessage({ type: 'close-detail' }, '*'); });
+const ease = x => { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); };
+
+// a real minute: beat-to-beat intervals (ms) from the heart base, 15 Nov 2026 (first minute covered, then swaying to the music)
+const IBI = [651,637,621,588,625,632,642,643,649,704,670,675,683,686,643,657,652,659,635,640,632,647,631,622,625,629,630,612,611,608,614,615,616,622,600,604,611,610,600,599,598,605,600,597,612,621,610,595,609,619,615,599,589,617,616,617,603,603,628,616,603,608,627,602,625,623,600,595,621,630,614,604,611,619,605,597,599,597,582,590,597,628,614,614,646,637,618,627,622,629,604,610,601,599,591,605,616,604,598,615,614,610,610,600,599,596,593,576,579,573,592,586,574,582,569,575,569,577,600,590,604,607,600,621,600,598,582,591,560,581,590,621,621,626,641,655,623,624,639,594,617];
+// the tap, as in sound_states_hat.ino: in 130 ms, out 300 ms; a beat within 250 ms of the last tap is skipped
+const TAP_IN = 130, TAP_OUT = 300, TAP_GAP = TAP_IN + 120;
+// how far the tap dips, as a share of a full bend. Approximate: the real rest/tap ends live in the hat's calibration (cal.html, channel 5)
+const TAP_DEPTH = .2;
+
+/* ===== scene ===== */
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(2, devicePixelRatio)); renderer.outputColorSpace = THREE.SRGBColorSpace;
+$('view').appendChild(renderer.domElement);
+const scene = new THREE.Scene(); scene.background = new THREE.Color(0x0c0e14);
+const camera = new THREE.PerspectiveCamera(30, 1, .5, 3000);
+const controls = new OrbitControls(camera, renderer.domElement); controls.enableDamping = true;
+scene.add(new THREE.HemisphereLight(0xf4efe4, 0x1a1c24, 1.8));
+const key = new THREE.DirectionalLight(0xffffff, 2.4); key.position.set(-200, 300, -200); scene.add(key);
+const rim = new THREE.DirectionalLight(0xb9a16b, .9); rim.position.set(200, 80, 300); scene.add(rim);
+function size() { const w = $('view').clientWidth, h = $('view').clientHeight; renderer.setSize(w, h); camera.aspect = w / h;
+  if (w > 900) camera.setViewOffset(w, h, 70, 90, w, h); else camera.clearViewOffset();   // keep the finger clear of the side column
+  camera.updateProjectionMatrix(); }
+addEventListener('resize', size); size();
+
+const draco = new DRACOLoader(); draco.setDecoderPath('https://unpkg.com/three@0.160.0/examples/jsm/libs/draco/gltf/');
+const loader = new GLTFLoader(); loader.setDRACOLoader(draco);
+const [gltf, rig] = await Promise.all([loader.loadAsync('finger.glb'), fetch('finger.json?v=1119-1840').then(r => r.json())]);
+$('loading').remove();
+const root = gltf.scene; scene.add(root); root.updateMatrixWorld(true);
+const named = n => root.getObjectByName(n.replace(/[\s\[\].:\/]/g, ''));
+const joints = Object.entries(rig.joints).map(([n, j]) => { const o = named(n); return o && { o, rest: o.quaternion.clone(), axis: new THREE.Vector3(...j.axis), max: j.max }; }).filter(Boolean);
+const printed = [];
+root.traverse(o => { if (o.isMesh && /print-/.test(o.name)) { o.material = o.material.clone(); o.material.transparent = true; printed.push(o); } });
+// the two lines, rebuilt every frame from points pinned to the segments
+const mount = new THREE.Vector3(...rig.mount);
+const lineMat = new THREE.MeshStandardMaterial({ color: 0xf0d79a, emissive: 0x6b5a30, roughness: .3 });
+const lines = rig.paths.map(p => { const m = new THREE.Mesh(new THREE.BufferGeometry(), lineMat); scene.add(m);
+  return { mesh: m, r: Math.max(.35, p.r), pts: p.pts.map(q => ({ o: q.o && named(q.o), p: new THREE.Vector3(...q.p) })) }; });
+function rebuildLines() {
+  root.updateMatrixWorld(true);
+  for (const l of lines) {
+    const pts = l.pts.map(q => q.o ? q.o.localToWorld(q.p.clone()) : q.p.clone().add(mount));
+    l.mesh.geometry.dispose(); l.mesh.geometry = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts, false, 'centripetal'), 60, l.r, 6, false);
+  }
+}
+// frame the finger
+const box = new THREE.Box3().setFromObject(root), c = box.getCenter(new THREE.Vector3()), r = box.getSize(new THREE.Vector3()).length();
+// look along the knuckle axis, so the bend is seen in profile (from the side the finger curls toward the viewer's right)
+const axisW = joints[0].axis.clone().applyQuaternion(joints[0].o.getWorldQuaternion(new THREE.Quaternion())).normalize();
+controls.target.copy(c); camera.position.copy(c).add(axisW.multiplyScalar(-r * 1.7)).add(new THREE.Vector3(0, r * .25, 0));
+controls.minDistance = r * .5; controls.maxDistance = r * 6;
+
+/* ===== playback ===== */
+let mode = 'tap', slow = false, xray = false;
+document.querySelectorAll('#mode button').forEach(b => b.onclick = () => { mode = b.dataset.m; document.querySelectorAll('#mode button').forEach(x => x.classList.toggle('on', x === b)); });
+$('slow').onclick = () => { slow = !slow; $('slow').classList.toggle('on', slow); };
+$('xray').onclick = () => { xray = !xray; $('xray').classList.toggle('on', xray); for (const m of printed) { m.material.opacity = xray ? .3 : 1; m.material.depthWrite = !xray; } };
+let t = 0, beatIdx = 0, nextBeat = 400, lastTap = -1e9, hist = [];   // page time in ms
+function beat(ibi) {                                         // a beat lands: tap unless the finger is still dipping
+  if (t - lastTap > TAP_GAP) lastTap = t;
+  hist.push({ t, ibi }); $('ibi').textContent = ibi;
+  const last4 = hist.slice(-4); $('bpm').textContent = Math.round(60000 / (last4.reduce((s, b) => s + b.ibi, 0) / last4.length));
+}
+if (EMBED) {
+  const SUB = { rec: 'Tapping with the heart chosen on the hat page: a real minute of heartbeats, recorded on the heart base on 15 November.',
+    sim: 'Tapping with the heart chosen on the hat page: the simulated one, written for the demo.',
+    hand: 'The hat page is set to By hand: there is no heartbeat, so the finger rests. Choose Recorded or Simulated there to see it tap.' };
+  let shown = null;
+  addEventListener('message', e => { const m = e.data; if (!m) return;
+    if (m.type === 'hat-beat') beat(m.ibi);
+    if (m.type === 'hat-src' && m.src !== shown) { shown = m.src; document.querySelector('.top .sub').textContent = SUB[m.src] || ''; } });
+}
+function tapEnv(now) { const d = now - lastTap; return d < TAP_IN ? ease(d / TAP_IN) : d < TAP_IN + TAP_OUT ? 1 - ease((d - TAP_IN) / TAP_OUT) : 0; }
+function setCurl(cv) { for (const j of joints) j.o.quaternion.copy(j.rest).multiply(new THREE.Quaternion().setFromAxisAngle(j.axis, cv * j.max)); }
+let lastT = performance.now(), fullPh = 0;
+function frame(now) {
+  const dt = Math.min(100, now - lastT) / (slow ? 4 : 1); lastT = now; t += dt;
+  while (!EMBED && t >= nextBeat) {                         // beats from the real recording, looped (on the hat page, the hat sends them)
+    const ibi = IBI[beatIdx % IBI.length]; beatIdx++;
+    if (nextBeat - lastTap > TAP_GAP) lastTap = nextBeat;
+    hist.push({ t: nextBeat, ibi }); $('ibi').textContent = ibi;
+    const last4 = hist.slice(-4); $('bpm').textContent = Math.round(60000 / (last4.reduce((s, b) => s + b.ibi, 0) / last4.length));
+    nextBeat += ibi;
+  }
+  hist = hist.filter(b => b.t > t - 7000);
+  let cv;
+  if (mode === 'tap') cv = TAP_DEPTH * tapEnv(t);
+  else { fullPh += dt / 2600; cv = .5 - .5 * Math.cos(2 * Math.PI * fullPh); }       // slow full bend, only to show how the line works
+  setCurl(cv); rebuildLines(); $('pos').textContent = mode === 'tap' ? (cv > .01 ? 'tap' : 'rest') : Math.round(cv * 100) + ' %';
+  drawStrip();
+  controls.update(); renderer.render(scene, camera); requestAnimationFrame(frame);
+}
+/* the strip: the last 6 s — each beat, and the finger's dip */
+function drawStrip() {
+  const cv = $('strip'), w = cv.clientWidth, h = cv.clientHeight, d = devicePixelRatio || 1;
+  if (cv.width !== w * d) { cv.width = w * d; cv.height = h * d; }
+  const x = cv.getContext('2d'); x.setTransform(d, 0, 0, d, 0, 0); x.clearRect(0, 0, w, h);
+  const span = 6000, X = tt => w - (t - tt) / span * w, base = h - 22;
+  x.fillStyle = 'rgba(231,227,218,.45)'; x.font = '11px -apple-system,sans-serif'; x.fillText('beats', 0, 11); x.fillText('finger dip', 0, base - 34);
+  for (const b of hist) { const bx = X(b.t); if (bx < 0) continue; x.fillStyle = `rgba(${getComputedStyle(document.documentElement).getPropertyValue('--heart')},.95)`; x.fillRect(bx - 1, 16, 2, 12); }
+  x.strokeStyle = 'rgba(231,227,218,.12)'; x.beginPath(); x.moveTo(0, base); x.lineTo(w, base); x.stroke();
+  x.strokeStyle = '#b9a16b'; x.lineWidth = 1.6; x.beginPath();
+  // replay the tap rule over the strip's beats
+  let lt = -1e9; const taps = []; for (const b of hist) if (b.t - lt > TAP_GAP) { taps.push(b.t); lt = b.t; }
+  for (let i = 0; i <= w; i += 2) {
+    const tt = t - (w - i) / w * span; let e = 0;
+    for (const tp of taps) { const dd = tt - tp; if (dd >= 0 && dd < TAP_IN + TAP_OUT) e = dd < TAP_IN ? ease(dd / TAP_IN) : 1 - ease((dd - TAP_IN) / TAP_OUT); }
+    const y = base - e * 30; i ? x.lineTo(i, y) : x.moveTo(i, y);
+  }
+  x.stroke();
+  x.fillStyle = 'rgba(231,227,218,.35)'; x.fillText('−6 s', 0, h - 4); x.fillText('now', w - 22, h - 4);
+}
+requestAnimationFrame(frame);
+</script>
+</body></html>

@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wiring and Power · Sound States</title>
+<style>
+:root{--bg:#0c0e14;--ink:#e7e3da;--muted:#a3a1ad;--faint:#85848f;--accent:#b9a16b;--rule:rgba(231,227,218,.12);--panel:#11141c;
+  --heart:206,72,72;--display:Georgia,"Songti SC",serif}
+*{box-sizing:border-box}html{background:var(--bg)}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 -apple-system,"Helvetica Neue",Arial,sans-serif}
+::selection{background:rgba(185,161,107,.35)}
+a{color:var(--accent);text-underline-offset:3px}
+main{max-width:980px;margin:0 auto;padding:28px 24px 80px}
+.back{color:var(--faint);text-decoration:none;font-size:12px}.back:hover{color:var(--ink)}
+h1{font:400 34px/1.1 var(--display);margin:14px 0 10px}
+.lead{color:var(--muted);max-width:62ch;margin:0 0 8px}
+section{margin-top:64px}
+h2{font:400 23px/1.2 var(--display);margin:0 0 10px}
+h3{font:400 17px/1.3 var(--display);margin:26px 0 6px}
+p{max-width:68ch;margin:0 0 10px;color:var(--muted)}
+p b,li b{color:var(--ink);font-weight:500}
+.fig{margin:18px 0 6px;background:var(--panel);border:1px solid var(--rule);border-radius:6px;padding:14px}
+.fig svg{display:block;width:100%;height:auto}
+.cap{font-size:12.5px;color:var(--faint);margin:8px 2px 0;max-width:80ch}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media (max-width:760px){.two{grid-template-columns:1fr}}
+ul,ol{color:var(--muted);max-width:68ch;padding-left:20px}li{margin:4px 0}
+table{width:100%;border-collapse:collapse;font-size:13.5px;margin-top:10px}
+th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--rule);vertical-align:top}
+th{font-weight:500;color:var(--ink);font-size:12.5px}
+td{color:var(--muted)}td:first-child{color:var(--ink)}td.n{font-variant-numeric:tabular-nums;white-space:nowrap}
+.video{margin-top:14px;border:1px dashed rgba(231,227,218,.22);border-radius:4px;aspect-ratio:16/9;max-width:560px;display:grid;place-items:center;color:var(--faint);font-size:12.5px;text-align:center;padding:12px}
+code{font:12.5px ui-monospace,Menlo,monospace;color:var(--ink);background:rgba(231,227,218,.06);padding:1px 5px;border-radius:3px}
+/* diagram text */
+svg text{font-family:-apple-system,"Helvetica Neue",Arial,sans-serif;fill:#e7e3da}
+svg .t-s{font-size:12px;fill:#a3a1ad}svg .t-xs{font-size:12px;fill:#85848f}svg .t-m{font-size:14px}svg .t-h{font:16px Georgia,serif}
+svg .box{fill:#161a24;stroke:rgba(231,227,218,.28);stroke-width:1}
+svg .pcb-blue{fill:#1d3f86}svg .pcb-black{fill:#1b1c20}svg .pcb-teal{fill:#1f6f8b}
+svg .edge{stroke:rgba(231,227,218,.55);stroke-width:1.5;fill:none}
+svg .radio{stroke:#b9a16b;stroke-width:1.6;fill:none;stroke-dasharray:5 6}
+/* 11-19: opened from the hat page (?embed=1): the hat page gives the way back */
+.embed .back{display:none} .embed main{padding-top:48px}
+</style></head>
+<body><script>if (new URLSearchParams(location.search).has('embed')) { document.documentElement.classList.add('embed'); addEventListener('keydown', e => { if (e.key === 'Escape') parent.postMessage({ type: 'close-detail' }, '*'); }); }</script><main>
+<a class="back" href="hat.html">← The hat</a>
+<h1>Wiring and power</h1>
+<p class="lead">Two ESP32 boards, one servo driver, six servos and one optical sensor, wired as built. Wire colours and the brand of the power source are up to you. The pins are the ones the code expects: wire it this way and it runs as uploaded. Other pins work too, but then the matching line in the firmware has to change; each diagram below names that line.</p>
+
+<!-- 1. the system -->
+<section>
+<h2>The system</h2>
+<p>The heart is read on the table, the music is made on the phone, and the hand moves on the hat. The only cables are for power: a USB cable for each board, and the servos' own 5 V supply.</p>
+<div class="fig">
+<svg viewBox="0 0 940 300" role="img" aria-label="System diagram: fingertip and MAX30102 on the heart base ESP32, radio link to the hat ESP32, Wi-Fi to the phone, I2C to the PCA9685, which drives the hand's five servos and the single finger's servo">
+  <!-- heart base -->
+  <rect class="box" x="10" y="40" width="200" height="110" rx="6"/>
+  <text class="t-h" x="24" y="68">Heart base</text>
+  <text class="t-s" x="24" y="92">fingertip on a MAX30102</text>
+  <text class="t-s" x="24" y="110">ESP32-S3 (second board)</text>
+  <text class="t-xs" x="24" y="132">times every beat</text>
+  <!-- radio -->
+  <path class="radio" d="M210 95 C 270 62, 330 62, 390 95"/>
+  <text class="t-s" x="300" y="22" text-anchor="middle">ESP-NOW radio</text>
+  <text class="t-xs" x="300" y="38" text-anchor="middle">Wi-Fi channel 1 · 25 packets/s</text>
+  <!-- hat esp32 -->
+  <rect class="box" x="390" y="40" width="200" height="110" rx="6"/>
+  <text class="t-h" x="404" y="68">Hat · ESP32-S3</text>
+  <text class="t-s" x="404" y="92">UC San Diego EnVision board</text>
+  <text class="t-s" x="404" y="110">hotspot + the page + the song files</text>
+  <text class="t-xs" x="404" y="132">taps the single finger on each beat</text>
+  <!-- phone -->
+  <rect class="box" x="730" y="40" width="200" height="110" rx="6"/>
+  <text class="t-h" x="744" y="68">Phone</text>
+  <text class="t-s" x="744" y="92">plays the music</text>
+  <text class="t-s" x="744" y="110">runs the state's rule</text>
+  <text class="t-xs" x="744" y="132">browser at 192.168.4.1</text>
+  <path class="edge" d="M590 85 H730"/><path class="edge" d="M730 105 H590"/>
+  <path d="M722 81 L730 85 L722 89" class="edge"/><path d="M598 101 L590 105 L598 109" class="edge"/>
+  <text class="t-xs" x="660" y="76" text-anchor="middle">heart rate</text>
+  <text class="t-xs" x="660" y="124" text-anchor="middle">finger targets, 10/s</text>
+  <!-- PCA -->
+  <path class="edge" d="M490 150 V200"/><path d="M486 192 L490 200 L494 192" class="edge"/>
+  <text class="t-xs" x="498" y="180">I²C · 100 kHz</text>
+  <rect class="box" x="390" y="200" width="200" height="80" rx="6"/>
+  <text class="t-h" x="404" y="228">PCA9685</text>
+  <text class="t-s" x="404" y="250">16-channel servo driver</text>
+  <text class="t-xs" x="404" y="268">own 5 V for the servos</text>
+  <!-- servos -->
+  <path class="edge" d="M590 225 H700"/><path d="M692 221 L700 225 L692 229" class="edge"/>
+  <path class="edge" d="M390 225 H280"/><path d="M288 221 L280 225 L288 229" class="edge"/>
+  <rect class="box" x="700" y="200" width="230" height="80" rx="6"/>
+  <text class="t-h" x="714" y="228">The hand · right ear</text>
+  <text class="t-s" x="714" y="250">channels 0–4: four fingers, thumb</text>
+  <text class="t-xs" x="714" y="268">follow the music</text>
+  <rect class="box" x="50" y="200" width="230" height="80" rx="6"/>
+  <text class="t-h" x="64" y="228">Single finger · left ear</text>
+  <text class="t-s" x="64" y="250">channel 5</text>
+  <text class="t-xs" x="64" y="268">one tap per heartbeat</text>
+</svg>
+</div>
+<p class="cap">Two loops share the hat. The fast one never leaves it: a beat arrives by radio and the single finger taps. The slow one goes through the phone: the heart rate shapes the music by the state you chose, and the phone sends back where each finger of the hand should be.</p>
+</section>
+
+<!-- 2. on the hat -->
+<section>
+<h2>On the hat</h2>
+<p>The ESP32 talks to the PCA9685 over four jumpers. The PCA9685's six-pin side header has two pins left empty: <b>OE</b> (output enable: the board pulls it low, so the outputs stay on with nothing connected) and <b>V+</b> (the servo power comes in through the screw terminal instead). IO17 and IO18 are shared with the board's LED1 and LED2, so the bus runs at 100 kHz, where the PCA9685 still answers at 0x40.</p>
+<div class="fig">
+<svg viewBox="0 0 940 440" role="img" aria-label="Wiring on the hat: EnVision ESP32 GND, 3.3, IO18, IO17 to PCA9685 GND, VCC, SCL, SDA; six servo channels; servo power through the screw terminal from a DC adapter">
+  <!-- EnVision board -->
+  <rect class="pcb-blue" x="20" y="30" width="200" height="300" rx="8"/>
+  <text class="t-m" x="120" y="22" text-anchor="middle">ESP32-S3 · EnVision</text>
+  <rect x="96" y="30" width="48" height="16" rx="2" fill="#c9ccd1"/><text class="t-xs" x="120" y="60" text-anchor="middle" style="fill:#e7e3da">USB-C</text>
+  <!-- two rows of 20 sockets; row labels: left GND 5V 21 26 47 … ; right GND 3.3 18 17 16 … -->
+  <g id="envL"></g><g id="envR"></g>
+  <text class="t-xs" x="120" y="318" text-anchor="middle" style="fill:#c8d3f0">ESP32-S3-MINI-1</text>
+  <!-- PCA9685 -->
+  <rect class="pcb-teal" x="560" y="40" width="360" height="130" rx="8"/>
+  <text class="t-m" x="740" y="30" text-anchor="middle">PCA9685 · 16-channel PWM</text>
+  <g id="pcaSide"></g>
+  <g id="pcaCh"></g>
+  <rect x="870" y="122" width="34" height="30" rx="3" fill="#2f8f4e"/><text class="t-xs" x="887" y="164" text-anchor="middle" style="fill:#e7e3da">terminal</text>
+  <!-- the four jumpers -->
+  <g id="jumpers"></g>
+  <!-- power -->
+  <rect class="box" x="780" y="250" width="150" height="62" rx="6"/>
+  <text class="t-s" x="794" y="272" style="fill:#e7e3da">DC adapter</text>
+  <text class="t-xs" x="794" y="290">5.5 mm jack → + / − screws</text>
+  <path d="M887 152 V250" stroke="#c8352b" stroke-width="2" fill="none"/><path d="M899 152 V250" stroke="#2e9e55" stroke-width="2" fill="none"/>
+  <text class="t-xs" x="862" y="210" text-anchor="end">+ → V+ · − → GND</text>
+  <rect class="box" x="780" y="350" width="150" height="62" rx="6"/>
+  <text class="t-s" x="794" y="372" style="fill:#e7e3da">5 V supply</text>
+  <text class="t-xs" x="794" y="390">adapter or power bank</text>
+  <path class="edge" d="M855 312 V350"/>
+  <rect class="box" x="20" y="368" width="200" height="52" rx="6"/>
+  <text class="t-s" x="34" y="390" style="fill:#e7e3da">USB-C power</text>
+  <text class="t-xs" x="34" y="407">computer or power bank</text>
+  <path class="edge" d="M120 368 V352"/>
+</svg>
+</div>
+<p class="cap">Grounds are shared through the GND jumper; nothing else joins the two supplies. The servo plugs go on with the brown wire on the GND row at the board's edge, red on V+, orange on PWM.</p>
+<h3>Using other pins</h3>
+<p>The two I²C pins are set in <code>sound_states_hat.ino</code>: <code>const int SDA_PIN = 17, SCL_PIN = 18;</code>. Any two free GPIOs will do if that line changes with them. IO17 and IO18 were picked although they also drive LED1 and LED2, which is why the bus is slowed to 100 kHz. Any GND pin on the ESP32 is the same ground. Which finger sits on which channel is fixed in the same file (<code>NAMES[]</code>; the table below lists it): plug a finger into another channel and it takes on that channel's job, so swap the plug back or reorder the list. After moving any servo, set its curled and straight ends again on the hat's calibration page.</p>
+<h3>Why 3V3, not 5V</h3>
+<p>The PCA9685's <b>VCC</b> pin only powers its logic, and its pull-up resistors hold SDA and SCL at whatever VCC is. The ESP32's pins work at 3.3 V, so VCC goes to <b>3V3</b>: on 5V the bus lines would sit at 5 V, more than the ESP32's pins are made for. The servos are the only part that needs 5 V, and they get it on <b>V+</b>, through the screw terminal, from their own supply. The V+ pin on the side header is the same rail as that terminal, which is why it stays empty.</p>
+<table>
+  <thead><tr><th>PCA9685 channel</th><th>Servo</th><th>What moves it</th></tr></thead>
+  <tbody>
+    <tr><td class="n">0</td><td>Index finger</td><td>Relax: the Rhodes stem · Motion: the low band (40–150 Hz)</td></tr>
+    <tr><td class="n">1</td><td>Middle finger</td><td>Relax: bass · Motion: low-mid (150–600 Hz)</td></tr>
+    <tr><td class="n">2</td><td>Ring finger</td><td>Relax: colour · Motion: high-mid (0.6–3 kHz)</td></tr>
+    <tr><td class="n">3</td><td>Little finger</td><td>Relax: drums · Motion: high (3–12 kHz)</td></tr>
+    <tr><td class="n">4</td><td>Thumb</td><td>The whole music, slowly (average of the four, smoothed 2 s, half speed)</td></tr>
+    <tr><td class="n">5</td><td>Single finger</td><td>One tap per heartbeat, straight from the heart base</td></tr>
+  </tbody>
+</table>
+<div class="video">Filmed from the back, the boards on the brim: the video goes here after the shoot.</div>
+</section>
+
+<!-- 3. power -->
+<section id="power">
+<h2>Power, two ways</h2>
+<p>The servos and the ESP32 are powered separately. Six micro servos can pull a few amps together, more than a USB port gives, so they take their own 5 V through a DC adapter screwed to the PCA9685's terminal. Either supply works; the second one makes the hat cordless.</p>
+<div class="two">
+  <div class="fig">
+  <svg viewBox="0 0 440 210" role="img" aria-label="At a desk: a 5 V 4 A wall adapter into the DC adapter for the servos, the ESP32 on a computer's USB">
+    <text class="t-h" x="12" y="26">At a desk</text>
+    <rect class="box" x="12" y="50" width="130" height="50" rx="5"/><text class="t-s" x="24" y="72" style="fill:#e7e3da">5 V 4 A adapter</text><text class="t-xs" x="24" y="89">wall socket</text>
+    <path class="edge" d="M142 75 H220"/><path d="M212 71 L220 75 L212 79" class="edge"/>
+    <rect class="box" x="220" y="50" width="200" height="50" rx="5"/><text class="t-s" x="232" y="72" style="fill:#e7e3da">DC adapter → PCA9685</text><text class="t-xs" x="232" y="89">the servos</text>
+    <rect class="box" x="12" y="140" width="130" height="50" rx="5"/><text class="t-s" x="24" y="162" style="fill:#e7e3da">Computer</text><text class="t-xs" x="24" y="179">USB</text>
+    <path class="edge" d="M142 165 H220"/><path d="M212 161 L220 165 L212 169" class="edge"/>
+    <rect class="box" x="220" y="140" width="200" height="50" rx="5"/><text class="t-s" x="232" y="162" style="fill:#e7e3da">USB-C → ESP32</text><text class="t-xs" x="232" y="179">the board (and its serial log)</text>
+  </svg></div>
+  <div class="fig">
+  <svg viewBox="0 0 440 210" role="img" aria-label="Worn: a 10 000 mAh power bank with two USB-A ports, one through a USB to DC 5.5 mm cable into the DC adapter, the other into the ESP32's USB-C">
+    <text class="t-h" x="12" y="26">Worn</text>
+    <rect class="box" x="12" y="50" width="130" height="140" rx="5"/><text class="t-s" x="24" y="72" style="fill:#e7e3da">Power bank</text><text class="t-xs" x="24" y="89">10 000 mAh</text><text class="t-xs" x="24" y="105">two USB-A ports</text>
+    <path class="edge" d="M142 75 H220"/><path d="M212 71 L220 75 L212 79" class="edge"/><text class="t-xs" x="181" y="66" text-anchor="middle">USB → DC 5.5</text>
+    <rect class="box" x="220" y="50" width="200" height="50" rx="5"/><text class="t-s" x="232" y="72" style="fill:#e7e3da">DC adapter → PCA9685</text><text class="t-xs" x="232" y="89">the servos</text>
+    <path class="edge" d="M142 165 H220"/><path d="M212 161 L220 165 L212 169" class="edge"/><text class="t-xs" x="181" y="156" text-anchor="middle">USB-A → C</text>
+    <rect class="box" x="220" y="140" width="200" height="50" rx="5"/><text class="t-s" x="232" y="162" style="fill:#e7e3da">USB-C → ESP32</text><text class="t-xs" x="232" y="179">the board</text>
+  </svg></div>
+</div>
+<p class="cap">With a power bank, use the port rated for the higher current for the servos, and check that the bank does not switch itself off when the hat is idle: the ESP32 alone draws little enough that some banks think nothing is plugged in.</p>
+</section>
+
+<!-- 4. heart base -->
+<section id="heart">
+<h2>The heart base</h2>
+<p>A second ESP32-S3 sits on the table with a MAX30102 under one fingertip. It does one job: time every heartbeat and send it to the hat. The phone is not needed for this, and nothing runs up to the head.</p>
+<div class="fig">
+<svg viewBox="0 0 940 250" role="img" aria-label="Heart base wiring: MAX30102 VIN to 3V3, SDA to IO4, SCL to IO5, GND to GND on the ESP32-S3 N16R8 board">
+  <rect class="pcb-black" x="20" y="30" width="330" height="190" rx="8"/>
+  <text class="t-m" x="185" y="22" text-anchor="middle">ESP32-S3-N16R8 board</text>
+  <rect x="300" y="70" width="70" height="110" rx="3" fill="#2b3a30"/><text class="t-xs" x="335" y="128" text-anchor="middle" style="fill:#e7e3da">antenna</text>
+  <g id="hbPins"></g>
+  <rect class="pcb-black" x="640" y="60" width="150" height="130" rx="8"/>
+  <text class="t-m" x="715" y="50" text-anchor="middle">MAX30102</text>
+  <rect x="722" y="108" width="50" height="30" rx="3" fill="#141416"/><circle cx="734" cy="123" r="4" fill="#ff2a2a"/>
+  <text class="t-xs" x="747" y="165" text-anchor="middle" style="fill:#e7e3da">fingertip here</text>
+  <g id="hbWires"></g>
+</svg>
+</div>
+<p>In <code>sound_states_heart.ino</code>: <code>const int SDA_PIN = 4, SCL_PIN = 5;</code> for the sensor, and <code>const int CHANNEL = 1;</code> for the radio, which must match the same line in the hat's firmware. The sensor's VIN goes to <b>3V3</b> for the same reason as the PCA9685's VCC: everything that talks to the ESP32's pins stays at its 3.3 V, and the sensor runs happily on it.</p>
+<h3>How a beat is timed</h3>
+<ol>
+  <li>The sensor shines red and infrared light into the fingertip; with each pulse, a little more blood absorbs a little more of it.</li>
+  <li>The board reads <b>every</b> sample from the sensor's buffer, 100 a second, none skipped, so time is the sample count, not the moment the loop got round to it.</li>
+  <li>The signal is cleaned (slow baseline removed, about 4 Hz low-pass) and each beat is placed at the steepest point of its rise, between samples by a parabola.</li>
+  <li>A rise that comes too soon after the last beat, the small second bump of each pulse or a twitch, is not counted.</li>
+</ol>
+<p>The first version used the sensor library's beat detector. It wobbled by up to ±8 BPM from beat to beat, which the hat then turned into finger movement. Timed this way, consecutive beats differ by a median of about 9 ms, and the slow swing of the heart with the breath becomes visible.</p>
+<h3>What travels by radio</h3>
+<p>One small ESP-NOW packet every 40 ms, broadcast on Wi-Fi channel 1 (the hat's hotspot is fixed to the same channel): sensor present, finger on, BPM over the last four beats, a running beat counter, the last beat interval in milliseconds, and the newest pulse-wave samples. The hat counts beats from the counter, so a lost packet never loses a beat.</p>
+</section>
+
+<!-- 5. parts -->
+<section>
+<h2>Parts</h2>
+<table>
+  <thead><tr><th>Part</th><th>Count</th><th>Job</th></tr></thead>
+  <tbody>
+    <tr><td>ESP32-S3 dev board (UC San Diego EnVision, ESP32-S3-MINI-1)</td><td class="n">1</td><td>On the hat: hotspot, the page and the songs, servo commands</td></tr>
+    <tr><td>ESP32-S3 dev board (ESP32-S3-N16R8)</td><td class="n">1</td><td>Heart base</td></tr>
+    <tr><td>MAX30102 pulse-oximeter module</td><td class="n">1</td><td>Reads the pulse at the fingertip (I²C, 0x57)</td></tr>
+    <tr><td>PCA9685 16-channel PWM board</td><td class="n">1</td><td>Drives the servos (I²C, 0x40)</td></tr>
+    <tr><td>Micro servos (MG90S in the hand)</td><td class="n">6</td><td>Five in the hand, one for the single finger</td></tr>
+    <tr><td>InMoov i2 right hand, 3D printed (Gaël Langevin, CC BY-NC 3.0)</td><td class="n">1</td><td>The hand; fishing line to curl, rubber bands to straighten</td></tr>
+    <tr><td>Single finger (Assignment 1), frame cut in half</td><td class="n">1</td><td>The heartbeat finger</td></tr>
+    <tr><td>DC jack to screw-terminal adapter (5.5 mm)</td><td class="n">1</td><td>Brings the servo supply to the PCA9685</td></tr>
+    <tr><td>5 V 4 A adapter, or a power bank with a USB-to-DC 5.5 mm cable</td><td class="n">1</td><td>Servo power</td></tr>
+    <tr><td>Jumper wires, a cap</td><td class="n">—</td><td></td></tr>
+  </tbody>
+</table>
+<p class="cap">Firmware: <code>sound_states_hat.ino</code> (hat: hotspot, page, PCA9685, single-finger tap, radio receiver) and <code>sound_states_heart.ino</code> (heart base: beat timing, radio sender). The page on the phone is served from the hat's own flash.</p>
+</section>
+</main>
+<script>
+// pins drawn from tables, so each label sits on its real socket
+const NS = 'http://www.w3.org/2000/svg';
+const el = (tag, at, parent, text) => { const e = document.createElementNS(NS, tag); for (const k in at) e.setAttribute(k, at[k]); if (text != null) e.textContent = text; parent.appendChild(e); return e; };
+// EnVision: 20 sockets a side, counted from the USB end
+const ENV_L = ['GND','5V','21','26','47','33','34','48','35','36','37','38','39','40','41','42','43','44','45','46'];
+const ENV_R = ['GND','3.3','18','17','16','15','14','13','12','11','10','9','8','7','6','5','4','3','2','1'];
+const envY = i => 74 + i * 12.2, USED = { L: { GND: '#8a8d91' }, R: { '3.3': '#e2c13a', '18': '#2f6fd0', '17': '#2e9e55' } };
+[['L', ENV_L, 34, 'envL'], ['R', ENV_R, 206, 'envR']].forEach(([side, row, x, id]) => {
+  const g = document.getElementById(id);
+  row.forEach((nm, i) => { const used = USED[side][nm] && i < 4;
+    el('rect', { x: x - 5, y: envY(i) - 5, width: 10, height: 10, rx: 1.5, fill: used ? used : '#0a0b0f', stroke: 'rgba(231,227,218,.35)' }, g);
+    el('text', { x: side === 'L' ? x + 10 : x - 10, y: envY(i) + 3.5, 'text-anchor': side === 'L' ? 'start' : 'end', class: 't-xs', style: `fill:${used ? '#e7e3da' : '#9fb0d8'}` }, g, nm); }); });
+// PCA9685 side header (the end toward the ESP32), top to bottom
+const PCA_SIDE = ['GND','OE','SCL','SDA','VCC','V+'], pcaY = i => 62 + i * 16, sideG = document.getElementById('pcaSide');
+const PCA_USED = { GND: '#8a8d91', SCL: '#2f6fd0', SDA: '#2e9e55', VCC: '#e2c13a' };
+PCA_SIDE.forEach((nm, i) => { el('circle', { cx: 576, cy: pcaY(i), r: 4.2, fill: PCA_USED[nm] || '#c9a64a', stroke: 'rgba(0,0,0,.4)' }, sideG);
+  el('text', { x: 588, y: pcaY(i) + 4, class: 't-xs', style: 'fill:#e7e3da' }, sideG, nm + (PCA_USED[nm] ? '' : ' · not connected')); });
+// servo channels 0–5 used, three pins each (GND at the edge)
+const CH = ['0 index','1 middle','2 ring','3 little','4 thumb','5 single'], chG = document.getElementById('pcaCh');
+CH.forEach((nm, i) => { const x = 700 + i * 26;
+  ['#5b3a29', '#c0392b', '#e8902e'].forEach((c, k) => el('rect', { x: x - 4, y: 48 + k * 11, width: 8, height: 8, rx: 1, fill: c }, chG));
+  el('text', { x, y: 96, 'text-anchor': 'middle', class: 't-xs', style: 'fill:#e7e3da' }, chG, nm.split(' ')[0]); });
+el('text', { x: 765, y: 112, 'text-anchor': 'middle', class: 't-xs', style: 'fill:#d6e6ec' }, chG, 'channels 0–5 · GND / V+ / PWM');
+// jumpers: ESP32 → PCA9685
+const jg = document.getElementById('jumpers');
+[['L', 0, 'GND', '#8a8d91'], ['R', 1, 'VCC', '#e2c13a'], ['R', 2, 'SCL', '#2f6fd0'], ['R', 3, 'SDA', '#2e9e55']].forEach(([side, i, to, c], k) => {
+  const x0 = side === 'L' ? 34 : 206, y0 = envY(i), y1 = pcaY(PCA_SIDE.indexOf(to));
+  const d = side === 'L' ? `M${x0} ${y0} H12 V340 H250 C 420 340, 470 ${y1}, 572 ${y1}` : `M${x0} ${y0} C 320 ${y0}, 440 ${y1}, 572 ${y1}`;
+  el('path', { d, stroke: c, 'stroke-width': 2.2, fill: 'none' }, jg); });
+// heart base: 22 pins a side
+const HB_L = ['3V3','3V3','RST','4','5','6','7','15','16','17','18','8','3','46','9','10','11','12','13','14','5Vin','GND'];
+const HB_R = ['GND','TX','RX','1','2','42','41','40','39','38','37','36','35','0','45','48','47','21','20','19','GND','GND'];
+const hbX = i => 290 - i * 12.3, hbG = document.getElementById('hbPins');
+const HB_USED = { L: { 0: '#c8352b', 3: '#e8e8e4', 4: '#6a4630' }, R: { 0: '#232326' } };
+[['L', HB_L, 210], ['R', HB_R, 46]].forEach(([side, row, y]) => row.forEach((nm, i) => {
+  const c = HB_USED[side][i]; el('rect', { x: hbX(i) - 4.5, y: y - 4.5, width: 9, height: 9, rx: 1.5, fill: c || '#c9a64a', stroke: c ? '#e7e3da' : 'none' }, hbG);
+  if (c) el('text', { x: hbX(i), y: side === 'L' ? y - (i === 3 ? 27 : 12) : y + 22, 'text-anchor': 'middle', class: 't-s', style: 'fill:#e7e3da' }, hbG, /^\d+$/.test(nm) ? 'IO' + nm : nm); }));
+el('text', { x: 40, y: 236, class: 't-xs' }, hbG, '22 pins a side; only the four used are named');
+const wg = document.getElementById('hbWires');
+[['VIN', 'L', 0, '#c8352b'], ['SDA', 'L', 3, '#e8e8e4'], ['SCL', 'L', 4, '#6a4630'], ['GND', 'R', 0, '#9a9aa0']].forEach(([nm, side, i, c], k) => {
+  const x0 = hbX(i), y0 = side === 'L' ? 210 : 46, y1 = 86 + k * 22;
+  el('path', { d: `M${x0} ${y0} C ${x0 + 140} ${side === 'L' ? 250 : 6}, 560 ${y1}, 640 ${y1}`, stroke: c, 'stroke-width': 2.2, fill: 'none' }, wg);
+  el('circle', { cx: 646, cy: y1, r: 3.5, fill: c }, wg);
+  el('text', { x: 656, y: y1 + 4, class: 't-s', style: 'fill:#e7e3da' }, wg, nm); });
+</script>
+</body></html>

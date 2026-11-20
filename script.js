@@ -201,8 +201,8 @@ const UI = {
   gdSynth:  { en: 'Synthesis engine', zh: '合成引擎' },
   gdSynthD: { en: 'The generative soundscape layers, built in code. (Page in Chinese — the sounds need no translation.)', zh: '生成式声景的每一层，由代码构建。' },
   gdBodyTitle: { en: 'Into the body', zh: '走进身体' },
-  gdHand:    { en: 'The hand that listens — wearable prototype', zh: '会听的手 · 可穿戴原型' },
-  gdHandD:   { en: 'The same model, worn at the ear: each finger follows one voice of the song. (VIS 147B, simulated data for now.)', zh: '同一个模型，戴在耳边：每根手指跟着歌里的一个声部。（VIS 147B，目前是模拟数据。）' },
+  gdHand:    { en: 'The hat — the midterm piece, in 3D', zh: '帽子 · 期中作品（3D）' },
+  gdHandD:   { en: 'The same model, worn: a hand at the right ear moves with the song, a single finger at the left ear taps each heartbeat. Play it here: choose the state, how the hand moves and the heart (VIS 147B, shown 18 Nov 2026).', zh: '同一个模型，戴在头上：右耳的手跟着歌动，左耳的单指每拍心跳点一下。在这里就能玩：选状态、手的动法和心跳来源（VIS 147B，2026-11-18 期中展示）。' },
   gdVision:  { en: 'The concept: an earbud, opened up', zh: '概念：一只拆开的耳机' },
   gdVisionD: { en: 'Earbuds already read your pulse, so no new device is needed. A concept, not built.', zh: '耳机早就能读心率，不需要新设备。概念，未制造。' },
 
