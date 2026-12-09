@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Record · Sound States</title>
+<style>
+:root{--bg:#0c0e14;--ink:#e7e3da;--muted:#a3a1ad;--faint:#85848f;--accent:#b9a16b;--rule:rgba(231,227,218,.12);--heart:206,72,72;--display:Georgia,"Songti SC",serif}
+*{box-sizing:border-box}html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);overflow:hidden}
+body{font:14px/1.5 -apple-system,"Helvetica Neue",Arial,sans-serif}
+#view{position:fixed;inset:0}
+.top{position:fixed;left:24px;top:20px;right:24px;pointer-events:none}
+.kick{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--faint)}
+h1{font:400 30px/1.1 var(--display);margin:6px 0 4px}
+.sub{color:var(--muted);max-width:500px;font-size:13px}
+.panel{position:fixed;left:24px;bottom:22px;width:min(400px,calc(100vw - 48px));background:rgba(12,14,20,.86);border:1px solid var(--rule);border-radius:6px;padding:12px 16px 14px;backdrop-filter:blur(6px)}
+.lbl{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--faint);margin:10px 0 5px}
+.lbl:first-child{margin-top:2px}
+.seg{display:flex;border:1px solid rgba(231,227,218,.28);border-radius:3px;overflow:hidden}
+.seg button{flex:1;font:inherit;font-size:13px;color:var(--muted);background:transparent;border:0;padding:7px 4px;cursor:pointer}
+.seg button+button{border-left:1px solid rgba(231,227,218,.28)}.seg button.on{color:var(--ink);background:rgba(231,227,218,.08)}
+.tools{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.tools button{font:inherit;font-size:12px;color:var(--muted);background:transparent;border:1px solid rgba(231,227,218,.28);border-radius:3px;padding:5px 9px;cursor:pointer}
+.tools button.on{color:var(--ink);background:rgba(231,227,218,.08)}
+.legend{position:fixed;right:24px;top:22px;display:flex;flex-direction:column;align-items:flex-end;gap:2px}
+.legend .hint{font-size:11px;color:var(--faint);margin-bottom:4px}
+.legend button{font:inherit;font-size:12.5px;color:var(--muted);background:none;border:0;padding:2px 0;cursor:pointer;display:flex;align-items:center;gap:8px}
+.legend button:hover,.legend button.on{color:var(--ink)}
+.legend .sw{width:9px;height:9px;border-radius:50%}
+#card{position:fixed;right:24px;bottom:22px;width:min(360px,calc(100vw - 48px));max-height:calc(100vh - 330px);overflow:auto;background:rgba(12,14,20,.9);border:1px solid var(--rule);border-radius:6px;padding:15px 17px 14px;backdrop-filter:blur(6px);font-size:13px;color:var(--muted)}
+#card h3{margin:0 0 2px;font:400 19px var(--display);color:var(--ink)}
+#card .where{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--faint);margin-bottom:9px}
+#card p{margin:0 0 8px}#card b{color:var(--ink);font-weight:500}
+#card ol{margin:0 0 8px;padding-left:18px}#card li{margin:3px 0}
+#card .x{position:absolute;right:8px;top:6px;background:none;border:0;color:var(--faint);font-size:18px;cursor:pointer}
+#loading{position:fixed;inset:0;display:grid;place-items:center;color:var(--faint);font-size:13px}
+.tag3d{position:absolute;left:0;top:0;pointer-events:none;font-size:12.5px;line-height:1.3;color:var(--ink);background:rgba(12,14,20,.8);border:1px solid var(--rule);border-radius:3px;padding:3px 8px;white-space:nowrap}
+.tag3d small{display:block;font-size:11.5px;color:var(--faint)}
+.tag3d b{color:var(--accent);font-weight:500}
+@media (max-width:760px){
+  html,body{overflow:auto}
+  .top{position:static;margin:16px 16px 8px}
+  #view{position:relative;height:60vh}
+  .legend{display:none}
+  .panel{position:static;width:auto;margin:12px 16px}
+  #card{position:static;width:auto;max-height:none;margin:0 16px 24px}
+}
+</style></head>
+<body>
+<div class="top">
+  <div class="kick">Sound States · Call and Response · II. Record (final)</div><h1>The record</h1>
+  <div class="sub">The pop-up of 7 Dec 2026, as a model. A visitor rests a fingertip on the heart base and listens; the hat answers while the song plays, and the plotter in front of the box writes the visit down as a card. Take it apart, or click a part to see what it does. Drag to turn.</div>
+</div>
+<div id="view"></div>
+<div id="loading">Loading the set-up…</div>
+<div class="legend" id="legend"><div class="hint">click a part</div></div>
+<div class="panel">
+  <div class="lbl">Look</div>
+  <div class="seg" id="views"><button data-v="front" class="on">Whole</button><button data-v="plotter">Plotter</button><button data-v="hat">Hat</button><button data-v="heart">Heart base</button><button data-v="back">Inside</button></div>
+  <div class="tools"><button id="explode">Take apart</button><button id="inside">See inside</button><button id="wiring">Plotter &amp; wiring</button><button id="spin">Turn slowly</button></div>
+</div>
+<div id="card"></div>
+
+<script type="importmap">
+{ "imports": {
+  "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+  "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+} }
+</script>
+<script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+const $ = id => document.getElementById(id);
+const clamp = (x, a, b) => Math.max(a, Math.min(b, x)), ease = x => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); };
+
+/* ===== what each part is (as built for the pop-up, 7–8 Dec 2026) ===== */
+const PARTS = {
+  hat: { col: '#e7e3da', name: 'The hat', where: 'on the stand',
+    html: `<p>The midterm piece, <i>I. Answer</i>, worn reversed on a stand at visitor height. On the wearer's right ear an InMoov i2 hand (five MG90S servos) moves with the layers of the song; on the left ear a single finger taps once for every heartbeat.</p>
+      <p>Its ESP32-S3 and PCA9685 sit on the brim. A long cable runs down the back of the neck to a power bank inside the box.</p>` },
+  film: { col: '#cfcac0', name: 'The plastic film', where: 'round the foot of the stand',
+    html: `<p>A loose sheet of plastic, drawn on by hand: <b>Sound States</b> and the genres of music round it. It is only laid over the stand's foot, so it lifts off.</p>` },
+  stand: { col: '#c0392b', name: 'The stand', where: 'on the top board',
+    html: `<p>An old desk lamp for the base and a massage-gun handle for the neck and head. The red handle is hidden under the hat; the neck is wrapped in paper drawn with red vessels and heartbeat traces.</p>
+      <p>It stands on the red <b>E</b> of the top board and covers it.</p>` },
+  board: { col: '#e0d6c4', name: 'The top board', where: 'over the box',
+    html: `<p>A hand-drawn map of the system: <b>Pulse</b> and the <b>Wearable</b> hat, <b>Five Fingers</b> and <b>one Finger</b>, the Rhodes <b>stems</b>, <b>Bass</b>, <b>Drums</b>, the <b>Layers</b>, a <b>Pure Data</b> patch and the <b>Mix</b> faders.</p>` },
+  walls: { col: '#b9a16b', name: 'The box', where: 'front, left and right',
+    html: `<p>A cardboard box, open at the back. The front reads <b>Listen · Plotter · Write</b> and <b>Call and Response</b>; the left side draws the heart's way in (ESP32, wireless, pulse sensor); the right side the sound (Wi-Fi <b>stella</b>, 192.168.4.1, the timbre waveforms).</p>
+      <p>Three ribbon cables come out of holes in the front to the plotter's motors.</p>` },
+  breadboard: { col: '#d8d8d0', name: 'The breadboard', where: 'glued high on the left wall, inside',
+    html: `<p>The power rails: 12 V for the three stepper drivers, 5 V for the pen servo, and one shared ground with the ESP32.</p>` },
+  plotter: { col: '#6f9be0', name: 'The plotter', where: 'in front of the box',
+    html: `<p><b>Plotlet</b> (Lingdong Huang, MIT License), printed and assembled: three 28BYJ-48 steppers (the pen across, two gears moving the paper bed), an SG90 lifting the pen.</p>
+      <p>It draws one card per visit: the outer line is the heartbeat, one turn for the whole song; the four rings inside are the music, drawn after the song. The bed only travels 3–4 cm each way, so the card is drawn at 0.75, about 7.5 cm.</p>
+      <p><b>Solid or dashed.</b> A solid heart line is a heartbeat that was read. Where the sensor lost it (a finger moved or lifted) but the song went on, the line turns to <b>dashes</b> on the visitor's own starting rate: nothing is guessed, the gap is shown as a gap.</p>` },
+  electronics: { col: '#7fbf8f', name: 'Inside the box', where: 'on the floor',
+    html: `<p>The plotter's <b>ESP32-S3</b>, turned with its USB to the open back, drives three <b>ULN2003</b> boards: X on IO15–18, the two Y motors on IO4–7 and IO9–12 (one reversed in software), the pen on IO2. It takes the laptop's commands over Bluetooth LE.</p>
+      <p>At the open back, in a row: the <b>12 V</b> and <b>5 V 4 A</b> DC adapters (sockets facing out) and the hat's <b>power bank</b>.</p>` },
+  laptop: { col: '#9aa3b5', name: 'The laptop', where: 'right of the box',
+    html: `<p>Joins the hat's Wi-Fi, <b>stella</b>, and opens the page the hat serves. The page plays the song, applies the Sound States rules to the heart rate, sends the fingers' targets to the hat, draws the card on screen and sends the pen's moves to the plotter.</p>
+      <p>The screen here is drawn from the same data as the card: the 19:57 visitor's recorded heartbeat, replayed in Motion, the card growing as the pen inks it (sped up).</p>` },
+  heart: { col: '#ce4848', name: 'The heart base', where: 'next to the laptop',
+    html: `<p>A printed pad (36 mm): the hand lies flat, one fingertip in the black hood over a <b>MAX30102</b> sensor. An <b>ESP32-S3</b> inside times each beat and sends it to the hat over ESP-NOW.</p>
+      <p>Wired VIN → 3V3, SDA → IO4, SCL → IO5, GND → GND; USB to the laptop for power.</p>` },
+};
+const HOW = `<h3>How it works</h3><div class="where">the loop</div><ol>
+  <li>A fingertip rests on the heart base. It times each beat and sends it by radio to the hat.</li>
+  <li>The single finger taps the beat at once.</li>
+  <li>The laptop's page gets the heart rate from the hat, shapes the song with it and sends back where each finger goes; the hand moves at the ear while you listen.</li>
+  <li>The heartbeat line is drawn on the card as you listen; when the song ends, the plotter adds the four music rings.</li>
+  <li>The visitor takes the card away.</li></ol>
+  <p style="color:var(--faint);font-size:12px;margin:0">Take it apart to see inside; the cables hide while the parts are apart.</p>`;
+// [direction from the target, target, distance] — glTF: +y up, +z towards the visitor, +x to the visitor's right; 1 unit = 10 cm
+const VIEWS = { front: [[.42, .32, 1], [1.4, 2.6, -.2], 19], plotter: [[.3, .55, 1], [0, .5, 1.85], 6.5], hat: [[-.25, .2, 1], [0, 5.3, 0], 7],
+                heart: [[.35, .9, .8], [5.2, .2, 1.25], 4.2], back: [[.35, .55, -1], [0, .9, 0], 8] };
+
+/* ===== scene ===== */
+const host = $('view');
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(2, devicePixelRatio)); renderer.outputColorSpace = THREE.SRGBColorSpace;
+host.appendChild(renderer.domElement);
+const scene = new THREE.Scene(); scene.background = new THREE.Color(0x0c0e14);
+const camera = new THREE.PerspectiveCamera(30, 1, .05, 400);
+const controls = new OrbitControls(camera, renderer.domElement); controls.enableDamping = true; controls.minDistance = 1.5; controls.maxDistance = 60;
+scene.add(new THREE.HemisphereLight(0xf4efe4, 0x1a1c24, 1.9));
+const key = new THREE.DirectionalLight(0xffffff, 2.2); key.position.set(-8, 16, 12); scene.add(key);
+const fill = new THREE.DirectionalLight(0xffffff, .9); fill.position.set(12, 6, -10); scene.add(fill);
+function size() { const w = host.clientWidth, h = host.clientHeight; renderer.setSize(w, h); camera.aspect = w / h; camera.fov = w / h < 1.2 ? 42 : 30; camera.updateProjectionMatrix(); }
+addEventListener('resize', size); size();
+
+const draco = new DRACOLoader(); draco.setDecoderPath('https://unpkg.com/three@0.160.0/examples/jsm/libs/draco/gltf/');
+const loader = new GLTFLoader(); loader.setDRACOLoader(draco);
+const MODEL_V = '1208-2350';                    // bump when record.glb is re-exported
+const [gltf, info] = await Promise.all([loader.loadAsync('record.glb?v=' + MODEL_V), fetch('record.json?v=' + MODEL_V).then(r => r.json())]);
+$('loading').remove();
+const root = gltf.scene; scene.add(root);
+const clean = n => n.replace(/\s/g, '_').replace(/[\[\].:\/]/g, '');   // how three.js names glTF nodes
+const byName = n => root.getObjectByName(clean(n));
+
+// the take-apart handles, in the order they open (as in the Blender animation)
+const ORDER = ['film', 'hat', 'stand', 'top board', 'front wall', 'left wall + breadboard', 'right wall', 'plotter', 'electronics', 'heart base lid', 'laptop + heart base'];
+const handles = ORDER.map((k, i) => { const n = 'Take apart - ' + k, o = byName(n), g = info.groups[n];
+  return o && g ? { o, home: o.position.clone(), move: new THREE.Vector3(...g.move), delay: i * .055 } : null; }).filter(Boolean);
+const cables = info.cables.map(byName).filter(Boolean);
+
+// parts: the first named ancestor of a clicked mesh says which part it is; every mesh gets its own material so parts can be dimmed
+const partOf = new Map();
+for (const [k, p] of Object.entries(info.parts)) p.nodes.forEach(n => { const o = byName(n); if (o) partOf.set(o, k); });
+const allMeshes = [];
+root.traverse(o => {
+  if (!o.isMesh) return;
+  o.material = o.material.clone(); o.material.transparent = true; allMeshes.push(o);
+  let p = o; while (p && !partOf.has(p)) p = p.parent; o.userData.part = p ? partOf.get(p) : null;
+});
+let vid = null;   // the laptop screen plays the screen recording
+const scr = byName(info.screen);
+if (scr) { const v = vid = document.createElement('video'); Object.assign(v, { src: 'record-screen.mp4?v=' + MODEL_V, muted: true, loop: true, playsInline: true, autoplay: true }); v.play().catch(() => {});
+  v.addEventListener('loadedmetadata', () => { v.playbackRate = v.duration / LOOP; });   // one loop of the screen = one card
+  const tex = new THREE.VideoTexture(v); tex.colorSpace = THREE.SRGBColorSpace; tex.flipY = false;
+  scr.traverse(o => { if (o.isMesh) o.material = new THREE.MeshBasicMaterial({ map: tex, transparent: true }); }); }
+
+/* ===== the plotter draws the card (same path, scale and pacing as the Blender animation), the screen plays alongside ===== */
+const C = info.card, CY = C.CY;
+const head = byName('head - X carriage'), feed = byName('feed - paper bed'), penN = byName('SR1 - pen lift');
+const gX = byName('Spur gear (20 teeth) pivot'), gA = byName('Spur gear (20 teeth).001 pivot'), gB = byName('Spur gear (20 teeth).002 pivot');
+const base = o => o && { o, p: o.position.clone(), q: o.quaternion.clone() };
+const M_ = { head: base(head), feed: base(feed), pen: base(penN), gX: base(gX), gA: base(gA), gB: base(gB) };
+root.traverse(o => { if (/^Card_ink/.test(o.name)) o.traverse(q => { q.visible = false; q.userData.keepHidden = true; }); });         // the exported card is whole; the page draws its own, stroke by stroke
+const inkMat = new THREE.MeshStandardMaterial({ color: 0x15161a, roughness: .6 });
+const inks = C.strokes.map(st => {
+  const pts = st.map(([x, y]) => new THREE.Vector3(x, C.INK_Z, -y));               // the ink rides on the paper bed (Blender x, y → glTF x, −z)
+  const segs = Math.max(8, pts.length * 2), geo = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts, false, 'catmullrom', 0), segs, .0028, 5, false);
+  const m = new THREE.Mesh(geo, inkMat); m.userData.segs = segs; geo.setDrawRange(0, 0); feed && feed.add(m); return m; });
+// timeline: start pause, then per stroke: travel (pen up) → pen down → draw → pen up; home at the end
+const plan = []; let t = C.start_s, at = [0, CY];
+const len = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+let total = 0; { let p = at; for (const st of C.strokes) { total += len(p, st[0]); for (let i = 1; i < st.length; i++) total += len(st[i - 1], st[i]); p = st[st.length - 1]; } total += len(p, at); }
+const SPEED = total / C.draw_s;
+C.strokes.forEach((st, k) => {
+  const tr = Math.max(.08, len(at, st[0]) / SPEED); plan.push({ t0: t, t1: t + tr, a: at, b: st[0], up: true }); t += tr;
+  plan.push({ t0: t, t1: t + C.pen_s, a: st[0], b: st[0], down: true, k }); t += C.pen_s;
+  let d = 0; const L = st.slice(1).reduce((s, q, i) => s + len(st[i], q), 0);
+  for (let i = 1; i < st.length; i++) { const dt = len(st[i - 1], st[i]) / SPEED; plan.push({ t0: t, t1: t + dt, a: st[i - 1], b: st[i], ink: k, f0: d / L, f1: (d += len(st[i - 1], st[i])) / L }); t += dt; }
+  plan.push({ t0: t, t1: t + C.pen_s, a: st[st.length - 1], b: st[st.length - 1], lift: true }); t += C.pen_s; at = st[st.length - 1]; });
+plan.push({ t0: t, t1: t + Math.max(.1, len(at, [0, CY]) / SPEED), a: at, b: [0, CY], up: true }); t = plan[plan.length - 1].t1;
+const LOOP = t + 1.2;                                                                  // a breath with the card finished, then again
+function plotterAt(T) {
+  const tt = T % LOOP; let pos = [0, CY], penUp = 1;
+  inks.forEach((m, k) => m.geometry.setDrawRange(0, 0));
+  for (const s of plan) {
+    if (s.ink !== undefined) { const m = inks[s.ink]; const f = tt >= s.t1 ? s.f1 : tt > s.t0 ? s.f0 + (s.f1 - s.f0) * (tt - s.t0) / (s.t1 - s.t0) : null;
+      if (f !== null) m.geometry.setDrawRange(0, Math.round(f * m.userData.segs) * 5 * 6); }
+    if (tt < s.t0) break;
+    const u = clamp((tt - s.t0) / (s.t1 - s.t0), 0, 1); pos = [s.a[0] + (s.b[0] - s.a[0]) * u, s.a[1] + (s.b[1] - s.a[1]) * u];
+    penUp = s.down ? 1 - u : s.lift ? u : s.up ? 1 : 0;
+  }
+  const dfy = CY - pos[1];
+  if (M_.head) M_.head.o.position.set(M_.head.p.x + pos[0], M_.head.p.y, M_.head.p.z);
+  if (M_.feed) M_.feed.o.position.set(M_.feed.p.x, M_.feed.p.y, M_.feed.p.z - dfy);
+  if (M_.pen) M_.pen.o.position.set(M_.pen.p.x, M_.pen.p.y - C.UPZ * (1 - penUp), M_.pen.p.z);
+  const rot = (b, axis, a) => b && b.o.quaternion.copy(b.q).multiply(new THREE.Quaternion().setFromAxisAngle(axis, a));
+  rot(M_.gX, new THREE.Vector3(0, 0, -1), C.R_GEAR * pos[0]); rot(M_.gA, new THREE.Vector3(1, 0, 0), C.R_GEAR * dfy); rot(M_.gB, new THREE.Vector3(1, 0, 0), -C.R_GEAR * dfy);
+  if (vid && vid.readyState >= 2) { const want = tt / LOOP * vid.duration; if (Math.abs(vid.currentTime - want) > .6) vid.currentTime = want; }   // keep the screen with the pen
+}
+
+/* ===== plotter & wiring: only the plotter, the box electronics, the breadboard and their cables, with the pins named ===== */
+// positions in Blender world units at the assembled pose (→ glTF: x, z, −y)
+const WIRE_TAGS = [
+  [[-.38, .28, .32], '<b>ESP32-S3</b> · the plotter\'s board', 'USB out of the open back · Bluetooth LE from the laptop'],
+  [[.04, -.32, .22], '<b>ULN2003</b> · X', 'IO15–18'], [[-.78, -.48, .22], '<b>ULN2003</b> · Y, first', 'IO4–7'],
+  [[.82, -.47, .22], '<b>ULN2003</b> · Y, second', 'IO9–12 · its steps run reversed'],
+  [[.17, -2.08, .36], '<b>SG90</b> · pen lift', 'IO2 · 5 V'], [[-1.09, 0, 1.55], '<b>Breadboard</b>', '12 V · 5 V · one shared ground'],
+  [[.05, .73, .16], '<b>12 V</b> in', 'to the three stepper drivers'], [[.4, .73, .16], '<b>5 V 4 A</b> in', 'to the pen servo'],
+  [[0, -1.61, .66], '<b>28BYJ-48</b> · X', 'moves the pen across'], [[-.93, -1.37, .45], '<b>28BYJ-48</b> · Y ×2', 'move the paper bed (one on each side)'],
+].map(([p, t, sub]) => { const el = document.createElement('div'); el.className = 'tag3d'; el.innerHTML = `${t}<small>${sub}</small>`; el.hidden = true; document.body.appendChild(el);
+  return { el, at: new THREE.Vector3(p[0], p[2], -p[1]) }; });
+const WIRING_KEEP = new Set(['plotter', 'electronics', 'breadboard']);
+const notPlotterCable = /Hat_power|Heart_base_USB/;
+const hatBank = root.getObjectByName(clean('Hat power bank (in the box, at the back edge)'));
+const WIRING = `<h3>The plotter, wired</h3><div class="where">inside the box · as built</div><ol>
+  <li>The laptop's page sends the pen's moves to the <b>ESP32-S3</b> over Bluetooth LE (USB is the backup).</li>
+  <li>The ESP32 steps three <b>ULN2003</b> drivers: <b>X</b> on IO15–18, the two <b>Y</b> motors on IO4–7 and IO9–12. The two Y motors face each other, so one runs its steps in reverse.</li>
+  <li>Each driver turns a <b>28BYJ-48</b> stepper: X moves the pen across, the Ys move the paper bed. One step is about 0.095 mm.</li>
+  <li>The <b>SG90</b> on IO2 lifts and drops the pen.</li>
+  <li>Power comes in at the open back: <b>12 V</b> for the drivers and <b>5 V 4 A</b> for the servo, through the breadboard's rails; every ground is shared with the ESP32.</li></ol>
+  <p style="color:var(--faint);font-size:12px;margin:0">Firmware: Plotlet (Lingdong Huang, MIT), with my changes. The ribbon cables run out through the front wall to the motors.</p>`;
+let wiring = false;
+function setWiring(on) {
+  wiring = on; $('wiring').classList.toggle('on', on);
+  if (on && apartTo) $('explode').click();                                                  // wired means put together
+  for (const m of allMeshes) m.visible = !m.userData.keepHidden && (!on || WIRING_KEEP.has(m.userData.part) || m.userData.part === null);
+  if (hatBank) hatBank.visible = !on;
+  for (const c of cables) c.visible = !on ? apart <= .01 : !notPlotterCable.test(c.name);
+  WIRE_TAGS.forEach(t => t.el.hidden = !on);
+  if (on) { focused = null; paint(); document.querySelectorAll('#legend button').forEach(b => b.classList.remove('on')); $('card').innerHTML = WIRING;
+    document.querySelectorAll('#views button').forEach(b => b.classList.remove('on')); flyTo(new THREE.Vector3(-.1, .45, .75), [.3, .95, .75], 6.2); }
+  else showCard(focused);
+}
+$('wiring').onclick = () => setWiring(!wiring);
+const tmpV = new THREE.Vector3();
+function pinTags() {
+  if (!wiring) return; const r = renderer.domElement.getBoundingClientRect();
+  for (const t of WIRE_TAGS) { tmpV.copy(t.at).project(camera); const off = tmpV.z > 1 || Math.abs(tmpV.x) > 1.05 || Math.abs(tmpV.y) > 1.05; t.el.style.display = off ? 'none' : '';
+    t.el.style.transform = `translate(${r.left + (tmpV.x + 1) / 2 * r.width}px, ${r.top + (1 - tmpV.y) / 2 * r.height}px) translate(-50%, -120%)`; }
+}
+
+/* ===== legend + card ===== */
+for (const [k, p] of Object.entries(PARTS)) {
+  const b = document.createElement('button'); b.dataset.k = k; b.innerHTML = `${p.name}<span class="sw" style="background:${p.col}"></span>`;
+  b.onclick = () => focus(k); $('legend').appendChild(b);
+}
+let focused = null, inside = false;
+const SHELL = new Set(['walls', 'board', 'film']);
+function paint() {
+  for (const m of allMeshes) {
+    const part = m.userData.part, mine = !focused || part === focused;
+    let o = mine ? 1 : .12;
+    if (inside && SHELL.has(part) && focused !== part) o = Math.min(o, .14);
+    m.material.opacity = o; m.material.depthWrite = o === 1;
+  }
+}
+function showCard(k) {
+  if (!k) { $('card').innerHTML = HOW; return; }
+  const p = PARTS[k]; $('card').innerHTML = `<button class="x" aria-label="Close">×</button><h3>${p.name}</h3><div class="where">${p.where}</div>${p.html}`;
+  $('card').querySelector('.x').onclick = () => focus(k);
+}
+function focus(k) {
+  if (wiring) setWiring(false);
+  focused = focused === k ? null : k; paint(); showCard(focused);
+  document.querySelectorAll('#legend button').forEach(b => b.classList.toggle('on', b.dataset.k === focused));
+  if (focused) { const c = new THREE.Vector3(...info.parts[focused].centre); const h = handleFor(focused); if (h) c.addScaledVector(h.move, ease(explodeAt(h)));
+    flyTo(c, null, focused === 'hat' ? 7 : focused === 'electronics' || focused === 'breadboard' ? 5 : 6); }
+}
+const handleOf = { film: 'film', hat: 'hat', stand: 'stand', board: 'top board', plotter: 'plotter', electronics: 'electronics', breadboard: 'left wall + breadboard', laptop: 'laptop + heart base', heart: 'laptop + heart base' };
+const handleFor = k => handles.find(h => h.o.name === clean('Take apart - ' + (handleOf[k] || '')));
+showCard(null);
+$('inside').onclick = () => { inside = !inside; $('inside').classList.toggle('on', inside); paint(); };
+addEventListener('keydown', e => { if (e.key === 'Escape' && focused) focus(focused); });
+
+/* ===== click a part ===== */
+const ray = new THREE.Raycaster(), ndc = new THREE.Vector2(); let down = null;
+renderer.domElement.addEventListener('pointerdown', e => down = [e.clientX, e.clientY]);
+renderer.domElement.addEventListener('pointerup', e => {
+  if (!down || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 5) return;
+  const r = renderer.domElement.getBoundingClientRect(); ndc.set((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1); ray.setFromCamera(ndc, camera);
+  const hit = ray.intersectObjects(allMeshes.filter(m => m.visible && m.material.opacity > .5), false)[0];
+  const k = hit && hit.object.userData.part; if (k && k !== focused) focus(k);
+});
+
+/* ===== views, take apart, turn ===== */
+let fly = null;
+function flyTo(target, dir, dist) {
+  const from = { p: camera.position.clone(), t: controls.target.clone() };
+  const d = dir ? new THREE.Vector3(...dir).normalize() : camera.position.clone().sub(controls.target).normalize();
+  fly = { from, to: { t: target.clone(), p: target.clone().add(d.multiplyScalar(dist)) }, t0: performance.now() };
+}
+function setView(v) { document.querySelectorAll('#views button').forEach(b => b.classList.toggle('on', b.dataset.v === v));
+  const [dir, tgt, dist] = VIEWS[v]; flyTo(new THREE.Vector3(...tgt), dir, dist * (host.clientWidth / host.clientHeight < 1.2 ? 1.25 : 1) + (apart > .5 && v === 'front' ? 5 : 0)); }
+document.querySelectorAll('#views button').forEach(b => b.onclick = () => { if (wiring) setWiring(false); setView(b.dataset.v); });
+let apart = 0, apartTo = 0, spin = false;
+const DMAX = .055 * (ORDER.length - 1);
+const explodeAt = h => clamp((apart * (1 + DMAX) - h.delay) , 0, 1);
+$('explode').onclick = () => { if (wiring && !apartTo) setWiring(false); apartTo = apartTo ? 0 : 1; $('explode').classList.toggle('on', !!apartTo); $('explode').textContent = apartTo ? 'Put together' : 'Take apart';
+  if (document.querySelector('#views .on')?.dataset.v === 'front') setView('front'); };
+$('spin').onclick = () => { spin = !spin; $('spin').classList.toggle('on', spin); };
+camera.position.set(8, 9, 20); controls.target.set(...VIEWS.front[1]); setView('front');
+
+let last = performance.now();
+renderer.setAnimationLoop(now => {
+  const dt = Math.min(.1, (now - last) / 1000); last = now;
+  if (fly) { const kf = ease((now - fly.t0) / 900); camera.position.lerpVectors(fly.from.p, fly.to.p, kf); controls.target.lerpVectors(fly.from.t, fly.to.t, kf); if (kf >= 1) fly = null; }
+  const prev = apart; apart += Math.sign(apartTo - apart) * Math.min(Math.abs(apartTo - apart), dt / 2.4);
+  if (prev !== apart || now < 2000) {
+    for (const h of handles) h.o.position.copy(h.home).addScaledVector(h.move, ease(explodeAt(h)));
+    const away = apart > .01; if (!wiring) for (const c of cables) c.visible = !away;   // cables can't stretch: hidden while apart
+  }
+  plotterAt(now / 1000);
+  controls.autoRotate = spin; controls.autoRotateSpeed = .5;
+  controls.update(); renderer.render(scene, camera); pinTags();
+});
+</script>
+</body></html>
