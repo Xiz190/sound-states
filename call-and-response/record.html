@@ -35,6 +35,8 @@ h1{font:400 30px/1.1 var(--display);margin:6px 0 4px}
 .tag3d{position:absolute;left:0;top:0;pointer-events:none;font-size:12.5px;line-height:1.3;color:var(--ink);background:rgba(12,14,20,.8);border:1px solid var(--rule);border-radius:3px;padding:3px 8px;white-space:nowrap}
 .tag3d small{display:block;font-size:11.5px;color:var(--faint)}
 .tag3d b{color:var(--accent);font-weight:500}
+.embed .top,.embed .panel,.embed .legend,.embed #card{display:none!important}
+.embed #loading{color:#74706a}
 @media (max-width:760px){
   html,body{overflow:auto}
   .top{position:static;margin:16px 16px 8px}
@@ -71,6 +73,8 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 const $ = id => document.getElementById(id);
+const Q = new URLSearchParams(location.search), EMBED = Q.has('embed');      // ?embed=1&bg=fbfaf7 : inside the portfolio page
+if (EMBED) document.body.classList.add('embed');
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x)), ease = x => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); };
 
 /* ===== what each part is (as built for the pop-up, 7–8 Dec 2026) ===== */
@@ -120,7 +124,7 @@ const host = $('view');
 const renderer = new THREE.WebGLRenderer({ antialias: true });
 renderer.setPixelRatio(Math.min(2, devicePixelRatio)); renderer.outputColorSpace = THREE.SRGBColorSpace;
 host.appendChild(renderer.domElement);
-const scene = new THREE.Scene(); scene.background = new THREE.Color(0x0c0e14);
+const scene = new THREE.Scene(); scene.background = new THREE.Color(EMBED ? '#' + (Q.get('bg') || 'fbfaf7') : 0x0c0e14);
 const camera = new THREE.PerspectiveCamera(30, 1, .05, 400);
 const controls = new OrbitControls(camera, renderer.domElement); controls.enableDamping = true; controls.minDistance = 1.5; controls.maxDistance = 60;
 scene.add(new THREE.HemisphereLight(0xf4efe4, 0x1a1c24, 1.9));
@@ -282,6 +286,7 @@ addEventListener('keydown', e => { if (e.key === 'Escape' && focused) focus(focu
 const ray = new THREE.Raycaster(), ndc = new THREE.Vector2(); let down = null;
 renderer.domElement.addEventListener('pointerdown', e => down = [e.clientX, e.clientY]);
 renderer.domElement.addEventListener('pointerup', e => {
+  if (EMBED) return;                                                     // in the portfolio a click opens the full page instead
   if (!down || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 5) return;
   const r = renderer.domElement.getBoundingClientRect(); ndc.set((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1); ray.setFromCamera(ndc, camera);
   const hit = ray.intersectObjects(allMeshes.filter(m => m.visible && m.material.opacity > .5), false)[0];
@@ -305,6 +310,10 @@ $('explode').onclick = () => { if (wiring && !apartTo) setWiring(false); apartTo
   if (document.querySelector('#views .on')?.dataset.v === 'front') setView('front'); };
 $('spin').onclick = () => { spin = !spin; $('spin').classList.toggle('on', spin); };
 camera.position.set(8, 9, 20); controls.target.set(...VIEWS.front[1]); setView('front');
+if (EMBED) { spin = true; controls.enableZoom = false;
+  let d0 = null; renderer.domElement.style.cursor = 'pointer';
+  renderer.domElement.addEventListener('pointerdown', e => d0 = [e.clientX, e.clientY]);
+  renderer.domElement.addEventListener('pointerup', e => { if (d0 && Math.hypot(e.clientX - d0[0], e.clientY - d0[1]) <= 6) window.open(location.pathname, '_blank', 'noopener'); d0 = null; }); }
 
 let last = performance.now();
 renderer.setAnimationLoop(now => {
