@@ -36,6 +36,8 @@ h1{font:400 30px/1.1 var(--display);margin:6px 0 4px}
 .tag3d small{display:block;font-size:11.5px;color:var(--faint)}
 .tag3d b{color:var(--accent);font-weight:500}
 .embed .top,.embed .panel,.embed .legend,.embed #card{display:none!important}
+html.embed,.embed body{background:var(--embed-bg,#fbfaf7)!important;overflow:hidden!important}
+.embed #view{position:fixed!important;inset:0!important;height:auto!important}
 .embed #loading{color:#74706a}
 @media (max-width:760px){
   html,body{overflow:auto}
@@ -74,7 +76,7 @@ import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 const $ = id => document.getElementById(id);
 const Q = new URLSearchParams(location.search), EMBED = Q.has('embed');      // ?embed=1&bg=fbfaf7 : inside the portfolio page
-if (EMBED) document.body.classList.add('embed');
+if (EMBED) { document.documentElement.classList.add('embed'); document.body.classList.add('embed'); document.documentElement.style.setProperty('--embed-bg', '#' + (Q.get('bg') || 'fbfaf7')); }
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x)), ease = x => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); };
 
 /* ===== what each part is (as built for the pop-up, 7–8 Dec 2026) ===== */
@@ -301,7 +303,7 @@ function flyTo(target, dir, dist) {
   fly = { from, to: { t: target.clone(), p: target.clone().add(d.multiplyScalar(dist)) }, t0: performance.now() };
 }
 function setView(v) { document.querySelectorAll('#views button').forEach(b => b.classList.toggle('on', b.dataset.v === v));
-  const [dir, tgt, dist] = VIEWS[v]; flyTo(new THREE.Vector3(...tgt), dir, dist * (host.clientWidth / host.clientHeight < 1.2 ? 1.25 : 1) + (apart > .5 && v === 'front' ? 5 : 0)); }
+  const [dir, tgt, dist] = VIEWS[v]; flyTo(new THREE.Vector3(...tgt), dir, dist * (EMBED ? .74 : 1) * (host.clientWidth / host.clientHeight < 1.2 ? 1.25 : 1) + (apart > .5 && v === 'front' ? 5 : 0)); }
 document.querySelectorAll('#views button').forEach(b => b.onclick = () => { if (wiring) setWiring(false); setView(b.dataset.v); });
 let apart = 0, apartTo = 0, spin = false;
 const DMAX = .055 * (ORDER.length - 1);
