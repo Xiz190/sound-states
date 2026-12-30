@@ -425,7 +425,7 @@ const BANDS = [{ lab: 'Low', sub: '40–150 Hz', f: 'index', lo: 40, hi: 150, co
   { lab: 'High-mid', sub: '0.6–3 kHz', f: 'ring', lo: 600, hi: 3000, col: '--synth' }, { lab: 'High', sub: '3–12 kHz', f: 'pinky', lo: 3000, hi: 12000, col: '--drums' }];
 const STATES = {
   relax: { name: 'Relax', song: 'Bossa Afternoon', voices: LAYERS, demoAt: 29.7, dance: .5, quick: () => .6, bpm: 139.4, waveBars: () => 4, waveA: .35, thumb: [.12, .7],
-    note: '<b>Relax · Bossa Afternoon.</b> Four stems, one finger each. A voice comes in, its finger straightens; it leaves, the finger curls back over the ear. Your heart sets how open the hand sits; then the music slowly guides it closed.' },
+    note: '<b>Relax · Bossa Afternoon.</b> Four stems, one finger each. A voice comes in, its finger straightens; it leaves, the finger curls back over the ear. When the music stops, the hand rests straight and the servos let go. Your heart sets how open the hand sits; then the music slowly guides it closed.' },
   motion: { name: 'Motion', song: 'Lo-fi Cardio', voices: BANDS, demoAt: 0, dance: .65, quick: e => .7 + .3 * e, bpm: 127.1, waveBars: e => e < .5 ? 2 : 1, waveA: .45, thumb: [.35, .9],
     note: '<b>Motion · Lo-fi Cardio.</b> The song plays whole, so the four fingers listen to four frequency bands of it. The harder your heart works, the wider and quicker the hand; it never fully closes.' } };
 const STYLE_NOTE = { beat: '<b>Beat.</b> Each finger jumps with the hits of its own voice.',
@@ -523,13 +523,21 @@ function voiceOn(i, g, now, dt) { const st = stems[i]; if (!st) return 0;
   onAmt[i] += ((now - heardAt[i] < VOICE_HOLD ? 1 : 0) - onAmt[i]) * Math.min(1, dt / .4); return onAmt[i]; }
 // sound_states_hat.ino stepFingers(): full travel ≥ 1.8 s × speed, quicker with `quick` (not the thumb); thumb full travel 3 s
 const VMAX = 1 / 1.8, AMAX = VMAX / .5, VMAX_T = 1 / 3, AMAX_T = VMAX_T / .8, KP = 1.6;
-// 11-19 (user): with the servos off the fingers spring straight (the rubber bands), so the page starts that way; Begin closes the hand first
-let poweredOff = true;
+// 12-05, synced with the hat's firmware of 12-02: with no music the hand rests straight, and 1.5 s after it gets there the
+// signal is cut so the servos hold nothing (held curled, the old rest, they pulled against the line the whole time and
+// wore out). While it plays, a finger that has sat curled (≤ 15 %) for 4 s is eased up to 30 % until its voice asks for more.
+let poweredOff = true;   // kept for the closer-look pages
 const pos = [1, 1, 1, 1, 1], vel = [0, 0, 0, 0, 0];
+const LET_GO = 1.5, CURL_MAX = 4, CURL_EASE = .3, curledFor = [0, 0, 0, 0, 0], eased = [false, false, false, false, false];
+let stillFor = 0, servosOff = true;
 function stepFingers(target, rip, dt, speed, quick) {
-  for (let i = 0; i < 5; i++) { const q = i == 4 ? 0 : quick, tg = running ? clamp(target[i] + rip * RIPPLE, 0, 1) : poweredOff ? 1 : 0;
+  for (let i = 0; i < 5; i++) { const q = i == 4 ? 0 : quick; let tg = running ? clamp(target[i] + rip * RIPPLE, 0, 1) : 1;
+    curledFor[i] = pos[i] > .15 ? 0 : curledFor[i] + dt; if (curledFor[i] > CURL_MAX) eased[i] = true;
+    if (tg >= CURL_EASE || !running) eased[i] = false; if (eased[i]) tg = CURL_EASE;
     const vm = (i == 4 ? VMAX_T : VMAX) * speed * (1 + 1.5 * q), am = (i == 4 ? AMAX_T : AMAX) * speed * (1 + 1.5 * q) * (1 + 4 * q);
-    const vdes = clamp((tg - pos[i]) * KP * (1 + 3 * q), -vm, vm); vel[i] += clamp(vdes - vel[i], -am * dt, am * dt); pos[i] = clamp(pos[i] + vel[i] * dt, 0, 1); } }
+    const vdes = clamp((tg - pos[i]) * KP * (1 + 3 * q), -vm, vm); vel[i] += clamp(vdes - vel[i], -am * dt, am * dt); pos[i] = clamp(pos[i] + vel[i] * dt, 0, 1); }
+  const still = !running && pos.every((p, i) => 1 - p < .005 && Math.abs(vel[i]) < .01);
+  stillFor = still ? stillFor + dt : 0; servosOff = stillFor > LET_GO; }
 
 /* ===== the panel ===== */
 function buildRows() { const V = STATES[state].voices;
@@ -556,8 +564,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 $('begin').onclick = async () => { if (running || starting) return; starting = true; poweredOff = false; const b = $('begin'); b.disabled = true;
   try { ensureAudio(); ctx.resume();
     if (!songs.relax || !songs.motion) { let done = 0; const say = () => b.textContent = `Loading the songs… ${done}/5`; say(); await loadSongs(() => { done++; say(); }); }
-    b.textContent = 'Closing the hand…'; const t0 = performance.now();
-    while (Math.max(...pos) > .04 && performance.now() - t0 < 3500) await sleep(100);
+    // (12-02 on the hat, 12-05 here: no more waiting for the hand to close first; it rests open)
     resetRun(); startSong(src === 'sim' ? STATES[state].demoAt : 0); running = true; applyEQ(eqKey); b.classList.add('gone'); }
   catch (e) { b.textContent = 'Could not load the songs: ' + e.message; }
   finally { starting = false; b.disabled = false; } };
@@ -677,7 +684,7 @@ renderer.setAnimationLoop(now => {
   const bars = [0, 1, 2, 3].map(i => M ? onAmt[i] : gains[i]).concat(moving[4]);
   for (let i = 0; i < 5; i++) { const g = $('g' + i); if (g) g.style.transform = `scaleX(${bars[i].toFixed(3)})`; const p = $('p' + i); if (p) p.textContent = Math.round(pos[i] * 100) + '%'; }
   const hrTxt = src === 'hand' ? '–' : String(bpm || '–'), ripTxt = src === 'hand' ? '–' : (rippleRaw >= 0 ? '+' : '') + rippleRaw.toFixed(1);
-  const phTxt = !running ? 'waiting' : M ? `effort ${Math.round(effort * 100)}%` : src === 'hand' ? 'by hand' : !guide ? '–' : (T - guide.t0) / 1000 < RELAX_MATCH_SEC ? 'matching' : guide.level <= 0 ? 'settled' : `guiding ${Math.round((1 - guide.level) * 100)}%`;
+  const phTxt = !running ? (servosOff ? 'at rest · servos off' : 'returning to rest') : M ? `effort ${Math.round(effort * 100)}%` : src === 'hand' ? 'by hand' : !guide ? '–' : (T - guide.t0) / 1000 < RELAX_MATCH_SEC ? 'matching' : guide.level <= 0 ? 'settled' : `guiding ${Math.round((1 - guide.level) * 100)}%`;
   $('hr').textContent = hrTxt; $('rip').textContent = ripTxt; $('phase').textContent = phTxt; $('hrNow').textContent = hrTxt; $('tagBpm').textContent = hrTxt;
 
   // the heartbeat: launch at the base, travel the path, land on the hat, tap the finger
@@ -690,7 +697,8 @@ renderer.setAnimationLoop(now => {
     if (age < TRAVEL && !apart) pulse.forEach((m, i) => { const u = (age - i * 18) / TRAVEL; if (u < 0 || u > 1) return;
       m.position.copy(path.getPoint(ease(u))); m.material.opacity = Math.max(m.material.opacity, (1 - i / TRAIL) * .95); });
     if (age >= TRAVEL) { land = Math.max(land, 1 - (age - TRAVEL) / 350);
-      if (!L.landed) { L.landed = true; const tapped = T - lastTap > TAP_GAP; if (tapped) lastTap = T; beatLog.push({ t: T, tap: tapped });
+      if (!L.landed) { L.landed = true; const tapped = running && T - lastTap > TAP_GAP;   // 12-02: the single finger only taps while the music plays
+        if (tapped) lastTap = T; beatLog.push({ t: T, tap: tapped });
         if (detailKind === 'finger') tell({ type: 'hat-beat', ibi: Math.round(L.ibi) }); } }
   }
   const d = T - lastTap, tap = d < TAP_IN ? ease(d / TAP_IN) : d < TAP_IN + TAP_OUT ? 1 - ease((d - TAP_IN) / TAP_OUT) : 0;
