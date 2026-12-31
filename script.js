@@ -20,7 +20,7 @@ const UI = {
   guide:    { en: 'You choose where you want to be; your heart rate shapes how the sound takes you there.',
               zh: '去哪里，由你选；怎么带你去，由你的心率来调。' },
   begin:    { en: 'Begin', zh: '进入' },
-  hint:     { en: 'Sound is off by default — turn it on inside.', zh: '声音默认关闭，进入后可以开启。' },
+  hint:     { en: 'Sound is off by default — turn it on inside. No sensor? Choose “Demo · no sensor” and drag a heart rate.', zh: '声音默认关闭，进入后可以开启。没有传感器？选「演示 · 无传感器」，拖动滑条就能试。' },
   home:     { en: '← Home', zh: '← 首页' },
   states:   { en: '← States', zh: '← 状态' },
   chooseTitle: { en: 'Choose your state', zh: '选择你的状态' },
@@ -403,10 +403,20 @@ document.querySelectorAll('[data-go]').forEach(btn =>
 
 /* ---------- 导航菜单 / nav menu ---------- */
 const menu = document.getElementById('menu');
-document.getElementById('menuBtn').addEventListener('click', () => menu.classList.toggle('open'));
+const menuBtn = document.getElementById('menuBtn');
+const MENU_ICON = { closed: 'M1 2h16M1 7h16M1 12h16', open: 'M3 1l12 12M15 1L3 13' };   // 12-31：打开时按钮变成 ×，在遮罩上面
+function setMenu(open) {
+  menu.classList.toggle('open', open);
+  menuBtn.classList.toggle('is-open', open);
+  menuBtn.setAttribute('aria-expanded', String(open));
+  menuBtn.setAttribute('aria-label', open ? 'Close menu' : 'Menu');
+  menuBtn.querySelector('path').setAttribute('d', open ? MENU_ICON.open : MENU_ICON.closed);
+}
+menuBtn.addEventListener('click', () => setMenu(!menu.classList.contains('open')));
 menu.addEventListener('click', (e) => {            // 点链接或点空白都关闭 / close on link or backdrop
-  if (e.target === menu || e.target.tagName === 'BUTTON') menu.classList.remove('open');
+  if (e.target === menu || e.target.tagName === 'BUTTON' || e.target.tagName === 'A') setMenu(false);
 });
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && menu.classList.contains('open')) setMenu(false); });
 document.getElementById('landingYesBtn').addEventListener('click', () => {
   ensureAudio();
   showScreen('selection');
@@ -2402,6 +2412,11 @@ Object.assign(UI, {
   // About 页外链区块 / other work links
   moreWorkTitle:     { en: 'More Work', zh: '其他作品' },
   linkOriginalMusic: { en: 'Original Music & MV ↗', zh: '原创音乐 + MV ↗' },
+  linkPortfolio:     { en: 'Portfolio · all my work ↗', zh: '作品集 · 全部作品 ↗' },
+  linkRadar:         { en: 'Creator Radar ↗', zh: '创作者雷达 ↗' },
+  linkCode:          { en: 'Sound States code on GitHub ↗', zh: 'Sound States 代码（GitHub）↗' },
+  navPortfolio:      { en: 'Portfolio ↗', zh: '作品集 ↗' },
+  landByline:        { en: 'Xingchen Zhou · Portfolio ↗', zh: 'Xingchen Zhou · 作品集 ↗' },
   linkWorldMusic:    { en: 'World Music — Chinese Instruments ↗', zh: '世界音乐：中国乐器 ↗' },
   linkIntelligence:  { en: 'Music Intelligence Platform ↗', zh: '音乐人情报台 ↗' },
   linkBilibili:      { en: 'Bilibili ↗', zh: 'Bilibili ↗' },

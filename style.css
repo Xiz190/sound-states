@@ -1622,3 +1622,10 @@ body:not(.scene-motion) .hr-age, body:not(.scene-motion) .hr-age-hint { display:
 @media (max-width: 600px) { #about details.acc > summary { grid-template-columns: 1.5rem minmax(0,1fr) 1rem; } #about details.acc > p { padding-left: 1.5rem; } }
 /* 故事讲完，接下来是答案：引言做成过渡，而不是夹在折叠项中间的普通段落 */
 #about .acc-list .acc-bridge { font-family: "Fraunces", "Noto Serif SC", Georgia, serif; font-size: 1.12rem; line-height: 1.7; color: var(--ink); margin: 2.4rem 0 1.6rem; font-weight: 300; }
+
+/* 12-31：菜单打开时按钮在遮罩上面、变成 ×；菜单里回作品集的外链；首页左下角署名回链 */
+#menuBtn.is-open { z-index: 21; color: var(--ink); }
+#menu a.menu-ext { font-family: var(--mono, Menlo, monospace); font-size: .8rem; letter-spacing: .16em; text-transform: uppercase; color: var(--muted); text-decoration: none; margin-top: 1rem; }
+#menu a.menu-ext:hover { color: var(--accent); }
+.land-byline { position: absolute; left: 6vw; bottom: 1.6rem; font-family: var(--mono, Menlo, monospace); font-size: .72rem; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); text-decoration: none; transition: color var(--dur-quick); }
+.land-byline:hover { color: var(--ink); }
