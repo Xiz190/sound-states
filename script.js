@@ -15,6 +15,8 @@ const t = obj => (obj && obj[lang] !== undefined) ? obj[lang] : obj;
 
 // 全站静态文案 / static UI strings
 const UI = {
+  pulseKeyLive: { en: 'The glow is your pulse, beat by beat', zh: '背景的光 = 你的脉搏，一拍一闪' },   // 12-31 严格版心跳光晕：只有真实（或标明的演示）心跳才闪
+  pulseKeySim:  { en: 'The glow is the demo pulse (no sensor)', zh: '背景的光 = 演示脉搏（没接传感器）' },
   subtitle: { en: 'Your state is the input — the sound rearranges its own structure to meet it.',
               zh: '你的状态就是输入——声音随之重组自己的结构。' },
   guide:    { en: 'You choose where you want to be; your heart rate shapes how the sound takes you there.',
@@ -2273,6 +2275,9 @@ function bgLoop() {
   // 心跳脉冲圆环 / heartbeat ripple ring
   if (window.heartPulse > 0.01) {
     const hp = window.heartPulse;
+    { const R = Math.max(bgW, bgH) * 0.5, gl = bgCtx.createRadialGradient(bgW / 2, bgH * 0.45, 0, bgW / 2, bgH * 0.45, R);   // 12-31：每一拍一次淡红色的光（= 卡片上「你的心跳」的颜色）
+      gl.addColorStop(0, `rgba(214,92,92,${(hp * 0.2).toFixed(3)})`); gl.addColorStop(1, 'rgba(214,92,92,0)');
+      bgCtx.fillStyle = gl; bgCtx.fillRect(0, 0, bgW, bgH); }
     const r = (1 - hp) * Math.max(bgW, bgH) * 0.75;
     bgCtx.beginPath();
     bgCtx.arc(bgW / 2, bgH / 2, r, 0, Math.PI * 2);
@@ -3133,7 +3138,7 @@ async function connectHeartSensor() {
         }
         if (raw === 'B') {
           if (heartMode === 'auto') {
-            window.heartPulse = 1.0; hrBeatDot('hrBeatLive');
+            heartGlow('live'); hrBeatDot('hrBeatLive');
             // _heartbeatAudioPulse();   // 每拍低音 +6dB 脉冲:旧固件从不发 B 所以从没响过;会改变听感,待作者试听后决定是否打开
           }
           if (display && _hrWaiting) { display.textContent = t(UI.hrDetecting); display.classList.add('status'); _hrWaiting = false; }
@@ -3502,6 +3507,17 @@ function refreshGenNow() {
 }
 
 
+// 12-31 严格版心跳光晕：背景只在一次真实心跳（传感器 'B' 行）或标明的演示心跳时闪一下，左下角写明是哪一种；没有数据就不闪。
+// Strict heartbeat glow: the backdrop flashes only on a real beat (the sensor's 'B' line) or a labelled demo beat; no data, no glow.
+function heartGlow(kind) {
+  if (reduceMotion) return;
+  window.heartPulse = 1.0;
+  const k = document.getElementById('pulseKey'); if (!k) return;
+  const txt = t(kind === 'sim' ? UI.pulseKeySim : UI.pulseKeyLive), sp = k.querySelector('span');
+  if (sp.textContent !== txt) sp.textContent = txt;
+  k.classList.add('show'); k.classList.remove('beat'); void k.offsetWidth; k.classList.add('beat');
+  clearTimeout(k._t); k._t = setTimeout(() => k.classList.remove('show'), 2600);
+}
 // 心跳点:实时心率 = 传感器每一拍(见 'B' 行);演示模式 = 按模拟心率的节拍 / heartbeat dot
 function hrBeatDot(id) {
   if (reduceMotion) return;
@@ -3513,7 +3529,7 @@ function hrBeatDot(id) {
   (function tick(tm) {
     if (heartMode === 'sim') {
       const bpm = +(document.getElementById('heartSimSlider')?.value || 70);
-      if (!next || tm >= next) { next = tm + 60000 / Math.max(30, bpm); hrBeatDot('hrBeatSim'); }
+      if (!next || tm >= next) { next = tm + 60000 / Math.max(30, bpm); hrBeatDot('hrBeatSim'); if (document.getElementById('scene')?.classList.contains('active')) heartGlow('sim'); }
     } else next = 0;
     requestAnimationFrame(tick);
   })(0);

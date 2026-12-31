@@ -1637,3 +1637,13 @@ body:not(.scene-motion) .hr-age, body:not(.scene-motion) .hr-age-hint { display:
 #menu a.menu-ext:hover { color: var(--accent); }
 .land-byline { position: absolute; left: 6vw; bottom: 1.6rem; font-family: var(--mono, Menlo, monospace); font-size: .72rem; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); text-decoration: none; transition: color var(--dur-quick); }
 .land-byline:hover { color: var(--ink); }
+
+/* 12-31 严格版心跳光晕的图例：只在心跳到来时出现，写明是真实脉搏还是演示脉搏 / legend for the heartbeat glow */
+.pulse-key { position: fixed; left: 6vw; bottom: 1.4rem; z-index: 5; display: flex; align-items: center; gap: .55rem; margin: 0;
+  font-family: var(--mono, Menlo, monospace); font-size: .72rem; letter-spacing: .06em; color: rgba(231,227,218,.78);
+  opacity: 0; transition: opacity .6s ease; pointer-events: none; }
+.pulse-key.show { opacity: 1; }
+.pulse-key i { width: 8px; height: 8px; border-radius: 50%; background: rgb(214,92,92); }
+.pulse-key.beat i { animation: pulseKeyBeat .5s ease-out; }
+@keyframes pulseKeyBeat { 0% { transform: scale(1.9); box-shadow: 0 0 10px rgba(214,92,92,.9); } 100% { transform: none; box-shadow: none; } }
+@media (prefers-reduced-motion: reduce) { .pulse-key { display: none; } }
