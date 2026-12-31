@@ -1281,6 +1281,14 @@ body.veiled .hp-hint { opacity: .8; }     /* 仅朦胧时显示耳机提示 / on
 .now-track canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 .now-state { font-size: .68rem; color: var(--muted); text-align: right; white-space: nowrap; }
 .now-row.enter .now-lab { animation: nowEnter 1.2s var(--ease-out); }
+/* 12-31：声部进 / 出更明显（跟着增益过门限，和耳朵听到的同一刻）/ entries and exits easier to see */
+.now-row { border-radius: 4px; padding: 2px 4px; margin: 0 -4px; }
+.now-row.enter { animation: nowRowIn 1.6s var(--ease-out); }
+@keyframes nowRowIn { 0% { background: rgba(var(--row-c), .26); } 100% { background: transparent; } }
+.now-row.enter .now-sw { animation: nowSwIn 1.6s var(--ease-out); }
+@keyframes nowSwIn { 0% { transform: scale(2.4); box-shadow: 0 0 10px rgba(var(--row-c), .9); } 100% { transform: none; box-shadow: none; } }
+.now-row.leave .now-lab { animation: nowLeave 1.4s ease; }
+@keyframes nowLeave { 0% { color: rgba(231,227,218,1); } 35% { color: rgba(231,227,218,.35); } 100% { color: rgba(231,227,218,.9); } }
 @keyframes nowEnter { 0% { color: var(--accent); } 100% { color: rgba(231,227,218,.9); } }
 .now-cap { font-size: .7rem; color: var(--muted); line-height: 1.6; margin-top: .75rem; }
 .player.gen-mode #nowPanel { display: none !important; }
@@ -1368,7 +1376,7 @@ body.gen-scene #genSceneList .gen-chip.active { background: rgba(185,161,107,.14
 #selDisc .sec.on .vig { opacity: .55; }
 #selDisc .sec.on .edge { stroke: rgba(185,161,107,.85); }
 #selDisc .sec:focus-visible .edge { stroke: var(--accent); stroke-width: 2; }
-#selDisc .lab { font-family: var(--display); font-size: 16px; fill-opacity: .66; transition: fill-opacity var(--dur-quick); pointer-events: none; }
+#selDisc .lab { font-family: var(--display); font-size: 17px; fill-opacity: .92; paint-order: stroke; stroke: rgba(8,9,13,.55); stroke-width: 3px; stroke-linejoin: round; transition: fill-opacity var(--dur-quick); pointer-events: none; }   /* 12-31: was .66 in the sector's own colour, hard to read */
 #selDisc .sec.on .lab { fill-opacity: 1; font-weight: 500; }
 #selDisc .axis { font-size: 10.5px; letter-spacing: .2em; fill: var(--muted); fill-opacity: .7; }
 #selDot { transition: opacity var(--dur-quick); pointer-events: none; }

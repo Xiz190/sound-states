@@ -3398,7 +3398,7 @@ function renderNow() {
       rowsEl.dataset.key = key;
       rowsEl.innerHTML = layers.map(L => {
         const c = (NOW_SHADE[L.curve] || NOW_SHADE.floor).join(',');
-        return `<div class="now-row"><span class="now-lab"><i class="now-sw" style="background:rgb(${c})"></i>${t(L.label)}</span><span class="now-track"><canvas></canvas></span><span class="now-state"></span></div>`;
+        return `<div class="now-row" style="--row-c:${c}"><span class="now-lab"><i class="now-sw" style="background:rgb(${c})"></i>${t(L.label)}</span><span class="now-track"><canvas></canvas></span><span class="now-state"></span></div>`;
       }).join('');
       rowsEl.querySelectorAll('canvas').forEach(cv => { const r = cv.getBoundingClientRect(), d = devicePixelRatio || 1; cv.width = Math.max(1, r.width * d); cv.height = Math.max(1, r.height * d); if (!r.width) rowsEl.dataset.key = ''; });
       const capEl = document.getElementById('nowCap'); capEl.textContent = t(song.stems ? UI.nowStemsCap : UI.nowOpenCap); capEl.classList.remove('err');
@@ -3437,6 +3437,7 @@ function renderNow() {
       if (song.stems) {
         const on = g >= NOW_ENTER;
         if (m.was === false && on && !reduceMotion) { row.classList.remove('enter'); void row.offsetWidth; row.classList.add('enter'); }
+        if (m.was === true && !on && !reduceMotion) { row.classList.remove('leave'); void row.offsetWidth; row.classList.add('leave'); }   // 12-31：退场也给提示 / exits are marked too
         m.was = on;
       }
       const st = row.querySelector('.now-state');

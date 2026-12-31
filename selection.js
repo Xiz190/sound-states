@@ -66,7 +66,9 @@
     mk('stop', { offset: .25, 'stop-color': '#0c0e14', 'stop-opacity': .75 }, vg); mk('stop', { offset: 1, 'stop-color': '#0c0e14', 'stop-opacity': 0 }, vg);
     g.appendChild(shapeFn({ fill: `url(#selvg${k})`, class: 'vig' }));
     g.appendChild(shapeFn({ fill: 'none', stroke: 'rgba(255,255,255,.07)', 'stroke-width': 1, class: 'edge' }));
-    labEls[k] = mk('text', { x: xy[0], y: xy[1], 'text-anchor': 'middle', fill: `rgb(${COL(k)})`, class: 'lab' }, g);
+    // 12-31：标签用同色系的浅色（往白色拉 55%），在深色扇形上看得清 / labels: a light tint of the sector colour, readable on the dark disc
+    const tint = String(COL(k)).split(',').map(v => Math.round(+v + (255 - +v) * .55)).join(',');
+    labEls[k] = mk('text', { x: xy[0], y: xy[1], 'text-anchor': 'middle', fill: `rgb(${tint})`, class: 'lab' }, g);
     secEls[k] = g;
     // 封面色缓缓流动:沿用原卡片节奏(3.6–5.2s 错开,1.6s 交叉淡入);减少动态效果时不轮播
     if (!REDUCE && layers.length > 1) { let idx = 0;
